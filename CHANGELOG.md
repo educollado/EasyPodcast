@@ -1,5 +1,9 @@
 # Changelog
 
+## Siguiente release
+
+- **Interfaz en chino simplificado**: añade el idioma `zh_CN` al sitio público y a los paneles de administración, y amplía la localización de editores, estados, tipos, categorías, instrucciones de doble factor y nombres de meses.
+
 ## 2.0.3
 
 - **Etiquetas para directorios**: la configuración del podcast permite definir palabras clave separadas por comas y las publica como `<itunes:keywords>` en el feed RSS, para que directorios como iVoox puedan indexarlas.
