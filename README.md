@@ -1,6 +1,6 @@
 # EasyPodcast
 
-[![Versión](https://img.shields.io/badge/versión-2.0.3-blue)](https://github.com/educollado/EasyPodcast/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-2.1.0-blue)](https://github.com/educollado/EasyPodcast/releases/latest)
 [![PHP](https://img.shields.io/badge/PHP-8%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker&logoColor=white)](https://github.com/educollado/EasyPodcast/pkgs/container/easypodcast)
@@ -102,10 +102,10 @@ docker run -d \
   -v $(pwd)/data/audios:/var/www/html/audios \
   -v $(pwd)/data/images:/var/www/html/images \
   -v $(pwd)/data/cache:/var/www/html/cache \
-  ghcr.io/educollado/easypodcast:2.0.3
+  ghcr.io/educollado/easypodcast:2.1.0
 ```
 
-La etiqueta `2.0.3` fija esta release; usa `latest` si prefieres seguir automáticamente la versión estable más reciente. Ambas imágenes se publican para `linux/amd64` y `linux/arm64` sobre una base PHP/Apache fijada a una versión concreta, no sobre una etiqueta flotante. Así las actualizaciones de seguridad del contenedor pasan a ser cambios explícitos y revisables.
+La etiqueta `2.1.0` fija esta release; usa `latest` si prefieres seguir automáticamente la versión estable más reciente. Ambas imágenes se publican para `linux/amd64` y `linux/arm64` sobre una base PHP/Apache fijada a una versión concreta, no sobre una etiqueta flotante. Así las actualizaciones de seguridad del contenedor pasan a ser cambios explícitos y revisables.
 
 ---
 
@@ -126,6 +126,8 @@ El modo Multipodcast se administra desde el dashboard global `multipodcast.php`;
 La raíz `/` puede mostrar un resumen de todos los podcasts o la portada de uno destacado. El resumen permite configurar desde `multipodcast_management.php` su imagen hero, título, subtítulo y tema visual propios. El podcast principal que permanecerá visible si se desactiva Multipodcast se elige en `podcasts_management.php`. Cuando se destaca un podcast, `/feed.xml` y `/sitemap.xml` actúan como alias del podcast seleccionado, mientras que sus enlaces canónicos permanecen bajo `/mi-podcast/...`. Los medios de todos los podcasts se almacenan conjuntamente en `audios/` e `images/`; así sus URLs permanecen estables al activar o desactivar Multipodcast y al cambiar el podcast principal.
 
 Multipodcast tiene un idioma independiente para la portada-resumen y el panel global. Cada podcast conserva su propio `app_language`, de modo que cambiarlo desde su panel no modifica los demás podcasts.
+
+La interfaz está disponible en español, catalán, alemán, inglés, francés, gallego, italiano, portugués y chino simplificado. El idioma elegido se aplica al sitio público y a los paneles de administración del podcast.
 
 ### Feed RSS
 

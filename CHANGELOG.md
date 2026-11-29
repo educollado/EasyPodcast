@@ -1,6 +1,6 @@
 # Changelog
 
-## Siguiente release
+## 2.1.0
 
 - **Interfaz en chino simplificado**: añade el idioma `zh_CN` al sitio público y a los paneles de administración, y amplía la localización de editores, estados, tipos, categorías, instrucciones de doble factor y nombres de meses.
 
