@@ -107,6 +107,10 @@ docker run -d \
 
 La etiqueta `2.1.0` fija esta release; usa `latest` si prefieres seguir automáticamente la versión estable más reciente. Ambas imágenes se publican para `linux/amd64` y `linux/arm64` sobre una base PHP/Apache fijada a una versión concreta, no sobre una etiqueta flotante. Así las actualizaciones de seguridad del contenedor pasan a ser cambios explícitos y revisables.
 
+## Otros servidores HTTP
+
+Apache con `mod_rewrite` y la imagen Docker oficial siguen siendo las opciones recomendadas. Para instalaciones directas con **Nginx/OpenResty**, o para publicar Docker detrás de **Nginx** o **Caddy**, consulta la [guía de servidores web](SERVIDORES_WEB.md). Nginx no interpreta `.htaccess`: copiar solo los archivos de EasyPodcast sin trasladar sus rutas y protecciones puede exponer datos o romper el feed y el seguimiento de descargas.
+
 ---
 
 ## Funcionalidades
@@ -207,7 +211,7 @@ Las imágenes y los audios importados se validan por su MIME real. Los ZIP solo 
 |---|---|
 | PHP | 8+ |
 | Extensiones | `pdo_sqlite`, `sqlite3`, `fileinfo`, `xmlwriter`, `zip`, `gd`, `curl` |
-| Servidor | Apache con `mod_rewrite` |
+| Servidor | Apache con `mod_rewrite`, Docker oficial o Nginx/OpenResty configurado según la [guía](SERVIDORES_WEB.md) |
 | Permisos de escritura | `podcast.sqlite`, `feed.xml`, `audios/`, `images/`, `cache/`, `favicon.ico` |
 
 

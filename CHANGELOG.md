@@ -1,5 +1,9 @@
 # Changelog
 
+## Siguiente release
+
+- **Guía para servidores web**: documenta la instalación directa con Nginx/OpenResty, incluida la ruta de tracking del feed y las protecciones de archivos sensibles, y ofrece ejemplos para publicar la imagen Docker oficial detrás de Nginx o Caddy.
+
 ## 2.1.0
 
 - **Interfaz en chino simplificado**: añade el idioma `zh_CN` al sitio público y a los paneles de administración, y amplía la localización de editores, estados, tipos, categorías, instrucciones de doble factor y nombres de meses.
