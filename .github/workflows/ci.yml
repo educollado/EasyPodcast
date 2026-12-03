@@ -1,0 +1,70 @@
+name: Integración continua
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests y Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v7
+
+      - name: Ejecutar tests con PHP del runner
+        run: php tests/run.php
+
+      - name: Construir imagen Docker
+        run: docker build --tag easypodcast-ci:${{ github.sha }} .
+
+      - name: Ejecutar tests dentro de la imagen
+        run: |
+          docker run --rm \
+            --entrypoint php \
+            --workdir /workspace \
+            --volume "${{ github.workspace }}:/workspace:ro" \
+            easypodcast-ci:${{ github.sha }} \
+            tests/run.php
+
+      - name: Comprobar healthcheck
+        run: |
+          docker run --detach --rm \
+            --name easypodcast-ci-health \
+            --env DISABLE_HTTPS_REDIRECT=true \
+            easypodcast-ci:${{ github.sha }}
+
+          for _ in {1..60}; do
+            status="$(docker inspect \
+              --format='{{.State.Health.Status}}' \
+              easypodcast-ci-health)"
+
+            if [ "$status" = "healthy" ]; then
+              exit 0
+            fi
+
+            if [ "$status" = "unhealthy" ]; then
+              docker logs easypodcast-ci-health
+              exit 1
+            fi
+
+            sleep 1
+          done
+
+          docker logs easypodcast-ci-health
+          exit 1
+
+      - name: Detener contenedor de comprobación
+        if: always()
+        run: docker stop easypodcast-ci-health || true

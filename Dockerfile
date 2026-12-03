@@ -1,7 +1,7 @@
-FROM php:8.6.0-apache-trixie
+FROM php:8.6.0-apache-trixie@sha256:17e914da4f48db2a395f3a9e69206cd311b2d8dfdebc802477a31a69a246ecff
 
-# Imagen base fijada a una versión concreta para evitar deriva silenciosa entre builds.
-# Las actualizaciones de seguridad deben entrar mediante una subida explícita de esta versión.
+# Imagen base fijada por versión y digest para que los builds sean reproducibles.
+# Dependabot mantiene ambos valores mediante actualizaciones explícitas.
 
 # Activar módulos Apache necesarios para .htaccess y cabeceras
 RUN a2enmod rewrite headers setenvif
@@ -42,5 +42,8 @@ RUN mkdir -p \
         /var/www/html/data
 
 EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD ["php", "/var/www/html/docker/healthcheck.php"]
 
 ENTRYPOINT ["/entrypoint.sh"]
