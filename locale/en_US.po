@@ -2645,3 +2645,44 @@ msgstr "Uploading recording…"
 
 msgid "Grabación subida"
 msgstr "Recording uploaded"
+msgid "La transcripción supera el máximo de 2 MB."
+msgstr "The transcript exceeds the 2 MB limit."
+
+msgid "La transcripción debe ser un fichero WebVTT UTF-8 válido."
+msgstr "The transcript must be a valid UTF-8 WebVTT file."
+
+msgid "El fichero de transcripción debe comenzar por WEBVTT."
+msgstr "The transcript file must start with WEBVTT."
+
+msgid "No se pudo subir la transcripción."
+msgstr "The transcript could not be uploaded."
+
+msgid "La transcripción debe tener extensión .vtt."
+msgstr "The transcript must have a .vtt extension."
+
+msgid "La subida de la transcripción no es válida."
+msgstr "The transcript upload is invalid."
+
+msgid "No se pudo leer la transcripción subida."
+msgstr "The uploaded transcript could not be read."
+
+msgid "El idioma de la transcripción no es válido. Usa un código como es o es-ES."
+msgstr "The transcript language is invalid. Use a code such as en or en-US."
+
+msgid "Transcripción WebVTT"
+msgstr "WebVTT transcript"
+
+msgid "Formato Podcasting 2.0; máximo 2 MB."
+msgstr "Podcasting 2.0 format; maximum 2 MB."
+
+msgid "Idioma de la transcripción"
+msgstr "Transcript language"
+
+msgid "Eliminar la transcripción actual"
+msgstr "Delete the current transcript"
+
+msgid "Leer transcripción"
+msgstr "Read transcript"
+
+msgid "Descargar WebVTT"
+msgstr "Download WebVTT"

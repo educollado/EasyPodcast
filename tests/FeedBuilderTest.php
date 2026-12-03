@@ -16,6 +16,13 @@ test('buildFeedTrackingUrl: mantiene el tracking en la raíz si la base contiene
     assert_eq('https://example.com/track?episode_id=7&action=feed', $url);
 });
 
+test('buildTranscriptUrl: mantiene la transcripción en la raíz si la base contiene un slug', function () {
+    assert_eq(
+        'https://example.com/transcript?episode_id=7',
+        buildTranscriptUrl('https://example.com/mi-podcast', 7)
+    );
+});
+
 test('applicationHomeUrlFromBaseUrl: elimina el directorio del podcast', function () {
     assert_eq(
         'https://podcasts.example:8443',

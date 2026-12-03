@@ -17,6 +17,7 @@ test('normalizePodcastSlug translitera y normaliza el directorio', function () {
 
 test('validatePodcastSlug rechaza rutas reservadas e inválidas', function () {
     assert_not_null(validatePodcastSlug('admin'));
+    assert_not_null(validatePodcastSlug('transcript'));
     assert_not_null(validatePodcastSlug('2026'));
     assert_not_null(validatePodcastSlug('Podcast_Malo'));
     assert_null(validatePodcastSlug('podcast-valido'));
@@ -105,4 +106,3 @@ test('openPodcastDatabase configura busy_timeout, foreign_keys y synchronous', f
         if (file_exists($tmpDb . '-shm')) { @unlink($tmpDb . '-shm'); }
     }
 });
-

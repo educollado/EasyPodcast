@@ -7,7 +7,7 @@ require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/view_helpers.php';
 
 /** Slugs reservados que no pueden usarse como ruta de primer nivel. */
-const PAGE_RESERVED_SLUGS = ['admin', 'feed', 'search', 'cache', 'audios', 'images', 'assets', 'backups', 'robots'];
+const PAGE_RESERVED_SLUGS = ['admin', 'feed', 'search', 'track', 'transcript', 'cache', 'audios', 'images', 'assets', 'backups', 'robots'];
 
 /**
  * Valida que una página en edición no se asigne a sí misma como padre.

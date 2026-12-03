@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS episodes (
   episode_type TEXT,
   image_url TEXT,
   author TEXT,
+  transcript_vtt TEXT,
+  transcript_text TEXT,
+  transcript_language TEXT,
   status TEXT NOT NULL DEFAULT 'draft',
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now')),
@@ -233,4 +236,4 @@ END;
 
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
-PRAGMA user_version = 29;
+PRAGMA user_version = 30;

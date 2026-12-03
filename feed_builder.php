@@ -6,6 +6,7 @@ require_once __DIR__ . '/lib/view_helpers.php';
 require_once __DIR__ . '/lib/episode_helpers.php';
 require_once __DIR__ . '/lib/podcast_context.php';
 require_once __DIR__ . '/lib/public_episode_helpers.php';
+require_once __DIR__ . '/lib/transcript_service.php';
 
 // Generador RSS compartido usado por:
 // - feed.php para salida dinámica
@@ -289,6 +290,7 @@ function buildPodcastFeedXml(PDO $pdo, string $selfHref): string
     $xml->writeAttribute('xmlns:atom', 'http://www.w3.org/2005/Atom');
     $xml->writeAttribute('xmlns:itunes', 'http://www.itunes.com/dtds/podcast-1.0.dtd');
     $xml->writeAttribute('xmlns:content', 'http://purl.org/rss/1.0/modules/content/');
+    $xml->writeAttribute('xmlns:podcast', 'https://podcastindex.org/namespace/1.0');
 
     $xml->startElement('channel');
 
@@ -384,6 +386,18 @@ function buildPodcastFeedXml(PDO $pdo, string $selfHref): string
         $xml->writeAttribute('length', (string) ((int) ($episode['audio_size_bytes'] ?? 0)));
         $xml->writeAttribute('type', $enclosureMime);
         $xml->endElement();
+
+        // Podcasting 2.0 referencia la transcripción mediante una URL pública;
+        // no se incrusta el texto completo para mantener el feed ligero.
+        if (!empty($episode['transcript_vtt'])) {
+            $xml->startElement('podcast:transcript');
+            $xml->writeAttribute('url', buildTranscriptUrl(resolveBaseUrl($pdo), (int) $episode['id']));
+            $xml->writeAttribute('type', 'text/vtt');
+            if (!empty($episode['transcript_language'])) {
+                $xml->writeAttribute('language', (string) $episode['transcript_language']);
+            }
+            $xml->endElement();
+        }
 
         $duration = resolveEpisodeDuration((string) ($episode['duration'] ?? ''), (string) ($episode['audio_url'] ?? ''));
         writeTextIfNotEmpty($xml, 'itunes:duration', $duration !== '' ? $duration : null);

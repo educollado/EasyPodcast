@@ -56,7 +56,7 @@ function loadSearchData(string $dbPath, string $query, int $requestedPage): arra
                 "SELECT COUNT(*)
                  FROM episodes
                  WHERE podcast_id = :podcast_id AND status = 'published'
-                   AND (title LIKE :term ESCAPE '\\' OR content LIKE :term ESCAPE '\\')"
+                   AND (title LIKE :term ESCAPE '\\' OR content LIKE :term ESCAPE '\\' OR transcript_text LIKE :term ESCAPE '\\')"
             );
             $countStmt->execute([':term' => $term, ':podcast_id' => $podcastId]);
             $totalEpisodes = (int) $countStmt->fetchColumn();
@@ -72,7 +72,7 @@ function loadSearchData(string $dbPath, string $query, int $requestedPage): arra
                 "SELECT id, title, content, short_description, link, pub_date, audio_url, duration, image_url
                  FROM episodes
                  WHERE podcast_id = :podcast_id AND status = 'published'
-                   AND (title LIKE :term ESCAPE '\\' OR content LIKE :term ESCAPE '\\')
+                   AND (title LIKE :term ESCAPE '\\' OR content LIKE :term ESCAPE '\\' OR transcript_text LIKE :term ESCAPE '\\')
                  ORDER BY datetime(pub_date) DESC, id DESC
                  LIMIT :limit OFFSET :offset"
             );

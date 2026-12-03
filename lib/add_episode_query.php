@@ -23,7 +23,7 @@ function loadAddEpisodeData(string $dbPath): array
 
     // Defaults seguros para que el template siempre tenga variables definidas,
     // incluso si la conexión a la BD falla antes de cargar los datos reales.
-    $podcastDefaults = ['title' => '', 'image_url' => '', 'author' => '', 'write_audio_metadata' => 0];
+    $podcastDefaults = ['title' => '', 'image_url' => '', 'author' => '', 'language' => 'es-ES', 'write_audio_metadata' => 0];
     $form = episodeFormDefaults($podcastDefaults);
 
     try {
@@ -71,6 +71,10 @@ function loadAddEpisodeData(string $dbPath): array
                 $editingEpisodeId = $requestedEpisodeId;
                 $isEditing = true;
                 foreach ($form as $key => $value) {
+                    if ($key === 'transcript_available') {
+                        $form[$key] = !empty($episodeToEdit['transcript_vtt']) ? '1' : '';
+                        continue;
+                    }
                     if ($key === 'pub_date') {
                         $form[$key] = formatDateTimeLocal((string) ($episodeToEdit[$key] ?? ''));
                     } elseif ($key === 'explicit') {
@@ -115,8 +119,12 @@ function loadAddEpisodeData(string $dbPath): array
             // Iteramos sobre las claves de $form (no sobre $_POST) para no aceptar
             // campos arbitrarios que el cliente pudiera añadir de forma maliciosa.
             foreach ($form as $key => $_) {
+                if ($key === 'transcript_available') {
+                    continue;
+                }
                 $form[$key] = trim((string) ($_POST[$key] ?? ''));
             }
+            $form['remove_transcript'] = ($_POST['remove_transcript'] ?? '') === '1' ? '1' : '';
             // El formulario presenta el tamaño en MB, pero la BD y el enclosure
             // RSS deben conservarlo como un entero de bytes.
             $postedMegabytes = trim((string) ($_POST['audio_size_mb'] ?? ''));

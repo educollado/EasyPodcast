@@ -26,6 +26,7 @@ RewriteRule ^feed\.xml$ feed.php [L,QSA]
 RewriteRule ^sitemap\.xml$ sitemap.php [L,QSA]
 RewriteRule ^search/?$ search.php [L,QSA]
 RewriteRule ^track/?$ track.php [L,QSA]
+RewriteRule ^transcript/?$ transcript.php [L,QSA]
 # Pasa la cabecera Authorization a PHP (Apache la elimina por defecto).
 RewriteCond %{HTTP:Authorization} ^(.+)$
 RewriteRule ^ - [E=HTTP_AUTHORIZATION:%1]

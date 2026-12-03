@@ -8,6 +8,7 @@ require_once __DIR__ . '/cache_service.php';
 require_once __DIR__ . '/../feed_builder.php';
 require_once __DIR__ . '/sitemap_builder.php';
 require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/transcript_service.php';
 
 /**
  * Convierte bytes a MB para mostrarlos en el formulario sin perder precisión
@@ -135,6 +136,8 @@ function episodeFormDefaults(array $podcastDefaults): array
         // rellenarlos manualmente en cada episodio cuando son siempre los mismos.
         'image_url'        => $podcastDefaults['image_url'] ?? '',
         'author'           => $podcastDefaults['author'] ?? '',
+        'transcript_language' => $podcastDefaults['language'] ?? 'es-ES',
+        'transcript_available' => '',
         'status'           => 'draft',
     ];
 }
@@ -143,11 +146,11 @@ function episodeFormDefaults(array $podcastDefaults): array
  * Carga los valores por defecto del podcast desde la BD, incluyendo migración si es necesario.
  *
  * @param PDO $pdo
- * @return array{title: string, image_url: string, author: string, write_audio_metadata: int}
+ * @return array{title: string, image_url: string, author: string, language: string, write_audio_metadata: int}
  */
 function loadPodcastDefaults(PDO $pdo): array
 {
-    $defaults = ['title' => '', 'image_url' => '', 'author' => '', 'write_audio_metadata' => 0];
+    $defaults = ['title' => '', 'image_url' => '', 'author' => '', 'language' => 'es-ES', 'write_audio_metadata' => 0];
 
     // La tabla podcast puede no existir en instalaciones nuevas; devolvemos defaults vacíos.
     $podcastTableExists = (bool) $pdo
@@ -163,6 +166,7 @@ function loadPodcastDefaults(PDO $pdo): array
         'title' => $podcast['title'] ?? '',
         'image_url' => $podcast['image_url'] ?? '',
         'owner_name' => $podcast['owner_name'] ?? '',
+        'language' => $podcast['language'] ?? 'es-ES',
         'write_audio_metadata' => $podcast['write_audio_metadata'] ?? 0,
     ] : null;
     if ($podcastData) {
@@ -170,6 +174,7 @@ function loadPodcastDefaults(PDO $pdo): array
         $defaults['image_url']            = trim((string) ($podcastData['image_url'] ?? ''));
         // El campo del podcast se llama owner_name; lo exponemos como 'author' para el episodio.
         $defaults['author']               = trim((string) ($podcastData['owner_name'] ?? ''));
+        $defaults['language']             = trim((string) ($podcastData['language'] ?? 'es-ES'));
         $defaults['write_audio_metadata'] = (int) ($podcastData['write_audio_metadata'] ?? 0);
     }
 
@@ -213,15 +218,22 @@ function saveEpisode(
     // y asignar la fecha real de publicación en ese momento.
     $previousStatus  = null;
     $existingPubDate = null;
+    $transcriptVtt = null;
+    $transcriptText = null;
+    $transcriptLanguage = null;
     if ($isEditing && $episodeId !== null) {
-        $prevStmt = $pdo->prepare('SELECT status, pub_date FROM episodes WHERE id = :id AND podcast_id = :podcast_id LIMIT 1');
+        $prevStmt = $pdo->prepare('SELECT status, pub_date, transcript_vtt, transcript_text, transcript_language FROM episodes WHERE id = :id AND podcast_id = :podcast_id LIMIT 1');
         $prevStmt->execute([':id' => $episodeId, ':podcast_id' => $podcastId]);
         $prev = $prevStmt->fetch();
         if ($prev) {
             $previousStatus  = (string) ($prev['status'] ?? '');
             $existingPubDate = (string) ($prev['pub_date'] ?? '');
+            $transcriptVtt = is_string($prev['transcript_vtt'] ?? null) ? $prev['transcript_vtt'] : null;
+            $transcriptText = is_string($prev['transcript_text'] ?? null) ? $prev['transcript_text'] : null;
+            $transcriptLanguage = is_string($prev['transcript_language'] ?? null) ? $prev['transcript_language'] : null;
         }
     }
+    $form['transcript_available'] = $transcriptVtt !== null ? '1' : '';
 
     // Asignación de pub_date:
     // - Si el usuario introdujo una fecha en el formulario, se respeta siempre.
@@ -254,6 +266,30 @@ function saveEpisode(
     if ($validationError !== null) {
         return ['error' => $validationError, 'notice' => '', 'form' => $form];
     }
+
+    // La transcripción se valida antes de procesar el resto de subidas.
+    try {
+        if (($form['remove_transcript'] ?? '') === '1') {
+            $transcriptVtt = null;
+            $transcriptText = null;
+            $transcriptLanguage = null;
+        } else {
+            $transcriptUpload = readWebVttUpload(
+                is_array($files['transcript_file'] ?? null) ? $files['transcript_file'] : ['error' => UPLOAD_ERR_NO_FILE]
+            );
+            if ($transcriptUpload !== null) {
+                $transcriptVtt = $transcriptUpload['vtt'];
+                $transcriptText = $transcriptUpload['text'];
+            }
+            if ($transcriptVtt !== null) {
+                $transcriptLanguage = normalizeTranscriptLanguage((string) ($form['transcript_language'] ?? ''));
+            }
+        }
+    } catch (RuntimeException $e) {
+        $form['transcript_available'] = $transcriptVtt !== null ? '1' : '';
+        return ['error' => $e->getMessage(), 'notice' => '', 'form' => $form];
+    }
+    $form['transcript_available'] = $transcriptVtt !== null ? '1' : '';
 
     // Normalizamos la fecha aquí una vez; la usaremos en el link autogenerado y en la BD.
     $pubDateNormalized = normalizeDateTime($form['pub_date']);
@@ -366,6 +402,9 @@ function saveEpisode(
                  episode_type = :episode_type,
                  image_url = :image_url,
                  author = :author,
+                 transcript_vtt = :transcript_vtt,
+                 transcript_text = :transcript_text,
+                 transcript_language = :transcript_language,
                  status = :status,
                  updated_at = datetime(\'now\')
              WHERE id = :id AND podcast_id = :podcast_id'
@@ -374,10 +413,12 @@ function saveEpisode(
         $stmt = $pdo->prepare(
             'INSERT INTO episodes
              (podcast_id, guid, title, content, short_description, link, pub_date, audio_url, audio_mime_type, audio_size_bytes,
-              duration, explicit, season_number, episode_number, episode_type, image_url, author, status, updated_at)
+              duration, explicit, season_number, episode_number, episode_type, image_url, author,
+              transcript_vtt, transcript_text, transcript_language, status, updated_at)
              VALUES
              (:podcast_id, :guid, :title, :content, :short_description, :link, :pub_date, :audio_url, :audio_mime_type, :audio_size_bytes,
-              :duration, :explicit, :season_number, :episode_number, :episode_type, :image_url, :author, :status, datetime(\'now\'))'
+              :duration, :explicit, :season_number, :episode_number, :episode_type, :image_url, :author,
+              :transcript_vtt, :transcript_text, :transcript_language, :status, datetime(\'now\'))'
         );
     }
 
@@ -401,6 +442,9 @@ function saveEpisode(
         ':episode_type'     => $form['episode_type'] !== '' ? $form['episode_type'] : null,
         ':image_url'        => $form['image_url'] !== '' ? $form['image_url'] : null,
         ':author'           => $form['author'] !== '' ? $form['author'] : null,
+        ':transcript_vtt'   => $transcriptVtt,
+        ':transcript_text'  => $transcriptText,
+        ':transcript_language' => $transcriptLanguage,
         ':status'           => $form['status'],
     ];
     if ($isEditing && $episodeId !== null) {

@@ -47,6 +47,7 @@ server {
     location = /podcasts.php { return 301 /multipodcast.php; }
     location ~ ^/search/?$   { rewrite ^ /search.php last; }
     location ~ ^/track/?$    { rewrite ^ /track.php last; }
+    location ~ ^/transcript/?$ { rewrite ^ /transcript.php last; }
 
     location / {
         try_files $uri $uri/ @easypodcast;

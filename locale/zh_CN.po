@@ -3134,3 +3134,44 @@ msgstr "剧评"
 
 msgid "Eliminar categoría %s"
 msgstr "移除分类“%s”"
+msgid "La transcripción supera el máximo de 2 MB."
+msgstr "文字稿超过 2 MB 上限。"
+
+msgid "La transcripción debe ser un fichero WebVTT UTF-8 válido."
+msgstr "文字稿必须是有效的 UTF-8 WebVTT 文件。"
+
+msgid "El fichero de transcripción debe comenzar por WEBVTT."
+msgstr "文字稿文件必须以 WEBVTT 开头。"
+
+msgid "No se pudo subir la transcripción."
+msgstr "无法上传文字稿。"
+
+msgid "La transcripción debe tener extensión .vtt."
+msgstr "文字稿必须使用 .vtt 扩展名。"
+
+msgid "La subida de la transcripción no es válida."
+msgstr "文字稿上传无效。"
+
+msgid "No se pudo leer la transcripción subida."
+msgstr "无法读取已上传的文字稿。"
+
+msgid "El idioma de la transcripción no es válido. Usa un código como es o es-ES."
+msgstr "文字稿语言无效。请使用 zh 或 zh-CN 等代码。"
+
+msgid "Transcripción WebVTT"
+msgstr "WebVTT 文字稿"
+
+msgid "Formato Podcasting 2.0; máximo 2 MB."
+msgstr "Podcasting 2.0 格式；最大 2 MB。"
+
+msgid "Idioma de la transcripción"
+msgstr "文字稿语言"
+
+msgid "Eliminar la transcripción actual"
+msgstr "删除当前文字稿"
+
+msgid "Leer transcripción"
+msgstr "阅读文字稿"
+
+msgid "Descargar WebVTT"
+msgstr "下载 WebVTT"

@@ -15,6 +15,7 @@ require_once __DIR__ . '/lib/public_episode_helpers.php';
 require_once __DIR__ . '/lib/episode_query.php';
 require_once __DIR__ . '/lib/episode_seo.php';
 require_once __DIR__ . '/lib/social_handler.php';
+require_once __DIR__ . '/lib/transcript_service.php';
 
 $dbPath = getenv('PODCAST_DB_PATH') ?: __DIR__ . '/podcast.sqlite';
 enforceCanonicalHostFromPodcastLink($dbPath);
@@ -144,6 +145,14 @@ if ($error !== '') {
             <?php endif; ?>
             <?php if (!empty($episode['content'])): ?>
               <div class="desc"><?= sanitizeRichHtml((string) $episode['content']) ?></div>
+            <?php endif; ?>
+            <?php // La versión sin marcas de tiempo mejora la lectura y evita exponer etiquetas WebVTT como HTML. ?>
+            <?php if (!empty($episode['transcript_text'])): ?>
+              <details class="transcript">
+                <summary><?= __('Leer transcripción') ?></summary>
+                <div class="transcript-text"><?= nl2br(esc((string) $episode['transcript_text'])) ?></div>
+                <p><a href="<?= esc(buildTranscriptUrl(resolveBaseUrl($episodeContextPdo), (int) $episode['id'])) ?>"><?= __('Descargar WebVTT') ?></a></p>
+              </details>
             <?php endif; ?>
           </div>
         </article>

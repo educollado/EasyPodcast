@@ -112,6 +112,25 @@
   margin: 1rem 0;
 }
 
+.transcript {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+
+.transcript summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.transcript-text {
+  margin-top: .8rem;
+  color: var(--muted);
+  line-height: 1.7;
+  white-space: normal;
+}
+
 /* =========================================================
    Audio
    ========================================================= */

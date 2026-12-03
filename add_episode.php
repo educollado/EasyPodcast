@@ -173,6 +173,21 @@ extract($data);  // form, isEditing, editingEpisodeId, error, notice
             <?= __('Duración (HH:MM:SS)') ?>
             <input id="duration" type="text" name="duration" value="<?= esc($form['duration']) ?>" placeholder="00:42:10">
           </label>
+          <label class="align-start">
+            <?= __('Transcripción WebVTT') ?>
+            <input type="file" name="transcript_file" accept=".vtt,text/vtt">
+            <span class="help"><?= __('Formato Podcasting 2.0; máximo 2 MB.') ?></span>
+          </label>
+          <label>
+            <?= __('Idioma de la transcripción') ?>
+            <input type="text" name="transcript_language" value="<?= esc($form['transcript_language']) ?>" placeholder="es-ES">
+          </label>
+          <?php if (($form['transcript_available'] ?? '') === '1'): ?>
+            <label class="checkbox-label align-start">
+              <input type="checkbox" name="remove_transcript" value="1">
+              <?= __('Eliminar la transcripción actual') ?>
+            </label>
+          <?php endif; ?>
           <label>
             <?= __('Explícito') ?>
             <select name="explicit">

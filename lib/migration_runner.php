@@ -188,6 +188,28 @@ function runMigrations(string $dbPath): void
         $pdo->exec('PRAGMA user_version = 29');
         $version = 29;
     }
+
+    if ($version < 30) {
+        migration_v30($pdo);
+        $pdo->exec('PRAGMA user_version = 30');
+        $version = 30;
+    }
+}
+
+/** Migración v30: transcripciones WebVTT de Podcasting 2.0. */
+function migration_v30(PDO $pdo): void
+{
+    $columns = array_column($pdo->query('PRAGMA table_info(episodes)')->fetchAll(), 'name');
+    $additions = [
+        'transcript_vtt' => 'ALTER TABLE episodes ADD COLUMN transcript_vtt TEXT',
+        'transcript_text' => 'ALTER TABLE episodes ADD COLUMN transcript_text TEXT',
+        'transcript_language' => 'ALTER TABLE episodes ADD COLUMN transcript_language TEXT',
+    ];
+    foreach ($additions as $column => $sql) {
+        if (!in_array($column, $columns, true)) {
+            $pdo->exec($sql);
+        }
+    }
 }
 
 /** Migración v29: palabras clave opcionales para directorios que las consumen. */

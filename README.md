@@ -12,6 +12,10 @@ Aplicación en **PHP + SQLite** para publicar un podcast con web pública, feed 
 >
 > Guía paso a paso para configurar el canal, publicar capítulos y utilizar todas las herramientas del panel.
 
+> 🧭 **[Mejoras propuestas y hoja de ruta](ROADMAP.md)**
+>
+> Ideas pendientes de evaluación para futuras versiones.
+
 ---
 
 ## Instalación con instalador automático (Opción recomendada)
@@ -306,8 +310,10 @@ Y actualiza `schema.sql` con `PRAGMA user_version = 27`.
 ├── robots.php                       # robots.txt dinámico
 ├── sitemap.xml                      # Sitemap estático
 ├── track.php                        # Seguimiento de descargas
+├── transcript.php                   # Transcripciones WebVTT públicas
 ├── admin.php                        # Login/logout admin
 ├── canonical_redirect.php           # Redirección canónica 301
+├── SERVIDORES_WEB.md                # Configuración para Apache, Nginx, OpenResty y Caddy
 ├── .htaccess                        # Reglas Apache
 ├── .htaccess.default                # Plantilla para regenerar .htaccess
 ├── schema.sql                       # Esquema de base de datos
@@ -344,6 +350,7 @@ Y actualiza `schema.sql` con `PRAGMA user_version = 27`.
 │   ├── episode_save_handler.php     # Validación y guardado de episodios
 │   ├── episode_query.php            # Consultas de episodios
 │   ├── episode_seo.php               # SEO de episodios
+│   ├── transcript_service.php       # Validación y preparación de WebVTT
 │   ├── upload_service.php           # Subida de audio/imagen e ID3
 │   ├── id3_service.php              # Metadatos ID3 para MP3
 │   ├── seo_helpers.php              # Canonical, URLs, meta description
