@@ -13,6 +13,12 @@ test('el editor avanzado permite importar y reordenar capítulos', function () {
     assert_contains('function moveRow(direction)', $script);
     assert_contains('siblingStart.value = previousTime;', $script);
     assert_contains("img: row.querySelector('[data-chapter-image]').value.trim()", $script);
+    assert_contains("field.className = 'chapter-editor-field';", $script);
+    assert_contains('row.append(startField, titleField, linkField, imageField, controls);', $script);
+
+    $style = file_get_contents(__DIR__ . '/../assets/css/admin-common.css');
+    assert_true(is_string($style));
+    assert_contains('.chapter-editor-field > span', $style);
 });
 
 test('el reproductor resalta el capítulo activo y conserva enlaces accesibles', function () {

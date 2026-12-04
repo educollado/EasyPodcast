@@ -193,6 +193,17 @@
       var row = document.createElement('div');
       row.className = 'chapter-editor-row';
 
+      // Cada entrada dinámica conserva una etiqueta visible y asociada. Esto
+      // aclara el formulario sin depender de placeholders ni del orden visual.
+      function createField(labelText, input) {
+        var field = document.createElement('label');
+        field.className = 'chapter-editor-field';
+        var label = document.createElement('span');
+        label.textContent = labelText;
+        field.append(label, input);
+        return field;
+      }
+
       var start = document.createElement('input');
       start.type = 'text';
       start.placeholder = '00:00:00';
@@ -222,6 +233,11 @@
       image.setAttribute('aria-label', imageLabel);
       image.setAttribute('data-chapter-image', '');
       image.value = chapter && (chapter.img || chapter.image_url) ? String(chapter.img || chapter.image_url) : '';
+
+      var startField = createField(startLabel, start);
+      var titleField = createField(titleLabel, title);
+      var linkField = createField(linkLabel, link);
+      var imageField = createField(imageLabel, image);
 
       var controls = document.createElement('div');
       controls.className = 'chapter-row-controls';
@@ -279,7 +295,7 @@
       link.addEventListener('input', sync);
       image.addEventListener('input', sync);
       controls.append(moveUp, moveDown, remove);
-      row.append(start, title, link, image, controls);
+      row.append(startField, titleField, linkField, imageField, controls);
       rows.appendChild(row);
     }
 

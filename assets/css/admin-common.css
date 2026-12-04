@@ -308,7 +308,10 @@ select:focus {
 }
 .chapter-editor legend { padding: 0 .3rem; font-weight: 600; }
 .chapter-editor-rows { display: grid; gap: .5rem; margin-top: .65rem; }
-.chapter-editor-row { display: grid; grid-template-columns: minmax(7rem, .3fr) minmax(10rem, 1fr) minmax(10rem, 1fr) minmax(10rem, 1fr) auto; gap: .5rem; align-items: start; }
+.chapter-editor-row { display: grid; grid-template-columns: minmax(7rem, .3fr) minmax(10rem, 1fr) minmax(10rem, 1fr) minmax(10rem, 1fr) auto; gap: .5rem; align-items: end; }
+.chapter-editor-field { display: grid; gap: .3rem; min-width: 0; }
+.chapter-editor-field > span { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.chapter-editor-field > input { width: 100%; min-width: 0; }
 .chapter-editor-row .small-btn { margin-top: 0; }
 .chapter-row-controls, .chapter-editor-actions { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
 .chapter-editor-actions { margin-top: .65rem; }
