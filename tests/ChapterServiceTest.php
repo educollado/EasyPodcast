@@ -90,7 +90,10 @@ test('la migración y el servicio aíslan capítulos por podcast', function () {
     migration_v32($pdo);
     replaceEpisodeChapters($pdo, 10, 1, [['start_time' => 0.0, 'title' => 'Uno']]);
     replaceEpisodeChapters($pdo, 20, 2, [['start_time' => 5.0, 'title' => 'Dos']]);
-    assert_eq('Uno', loadEpisodeChapters($pdo, 10, 1)[0]['title']);
+    $chapters = loadEpisodeChapters($pdo, 10, 1);
+    assert_eq('Uno', $chapters[0]['title']);
+    assert_eq('', $chapters[0]['url']);
+    assert_eq('', $chapters[0]['img']);
     assert_eq([], loadEpisodeChapters($pdo, 10, 2));
 });
 
@@ -98,10 +101,22 @@ test('las imágenes locales respetan pertenencia Multipodcast', function () {
     if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
         return;
     }
+    // Los directorios vacíos no se incluyen en Git. El test crea el almacén
+    // solo cuando falta y lo retira al finalizar para no dejar artefactos.
+    $imagesDir = __DIR__ . '/../images';
+    $createdImagesDir = false;
+    if (!is_dir($imagesDir)) {
+        if (!mkdir($imagesDir, 0777, true) && !is_dir($imagesDir)) {
+            throw new RuntimeException('No se pudo crear el directorio temporal de imágenes.');
+        }
+        $createdImagesDir = true;
+    }
     $imageName = 'chapter-ownership-' . bin2hex(random_bytes(5)) . '.jpg';
-    $imagePath = __DIR__ . '/../images/' . $imageName;
-    file_put_contents($imagePath, 'test');
+    $imagePath = $imagesDir . '/' . $imageName;
     try {
+        if (file_put_contents($imagePath, 'test') === false) {
+            throw new RuntimeException('No se pudo crear la imagen temporal del test.');
+        }
         $pdo = new PDO('sqlite::memory:');
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->exec((string) file_get_contents(__DIR__ . '/../schema.sql'));
@@ -120,6 +135,9 @@ test('las imágenes locales respetan pertenencia Multipodcast', function () {
         assert_true($failed);
     } finally {
         @unlink($imagePath);
+        if ($createdImagesDir) {
+            @rmdir($imagesDir);
+        }
     }
 });
 

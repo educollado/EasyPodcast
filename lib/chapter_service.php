@@ -253,8 +253,10 @@ function replaceEpisodeChapters(PDO $pdo, int $episodeId, int $podcastId, array 
             ':episode_id' => $episodeId,
             ':start_time' => $chapter['start_time'],
             ':title' => $chapter['title'],
-            ':url' => $chapter['url'],
-            ':image_url' => $chapter['image_url'],
+            // Los consumidores internos anteriores a la fase enriquecida pueden
+            // seguir enviando capítulos sin los dos recursos opcionales.
+            ':url' => (string) ($chapter['url'] ?? ''),
+            ':image_url' => (string) ($chapter['image_url'] ?? ''),
             ':position' => $position,
         ]);
     }
