@@ -101,15 +101,12 @@ test('las imágenes locales respetan pertenencia Multipodcast', function () {
     if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
         return;
     }
-    // Los directorios vacíos no se incluyen en Git. El test crea el almacén
-    // solo cuando falta y lo retira al finalizar para no dejar artefactos.
-    $imagesDir = __DIR__ . '/../images';
-    $createdImagesDir = false;
-    if (!is_dir($imagesDir)) {
-        if (!mkdir($imagesDir, 0777, true) && !is_dir($imagesDir)) {
-            throw new RuntimeException('No se pudo crear el directorio temporal de imágenes.');
-        }
-        $createdImagesDir = true;
+    // El workflow monta el repositorio como solo lectura dentro del contenedor.
+    // Se usa una raíz aislada y escribible que se elimina siempre al finalizar.
+    $applicationRoot = sys_get_temp_dir() . '/easypodcast-chapter-' . bin2hex(random_bytes(5));
+    $imagesDir = $applicationRoot . '/images';
+    if (!mkdir($imagesDir, 0777, true) && !is_dir($imagesDir)) {
+        throw new RuntimeException('No se pudo crear el directorio temporal de imágenes.');
     }
     $imageName = 'chapter-ownership-' . bin2hex(random_bytes(5)) . '.jpg';
     $imagePath = $imagesDir . '/' . $imageName;
@@ -124,20 +121,19 @@ test('las imágenes locales respetan pertenencia Multipodcast', function () {
         $stmt = $pdo->prepare("INSERT INTO episodes (podcast_id, guid, title, content, audio_url, audio_mime_type, audio_size_bytes, image_url) VALUES (1, 'g1', 'Uno', '', '/audios/uno.mp3', 'audio/mpeg', 1, :image_url)");
         $stmt->execute([':image_url' => '/images/' . $imageName]);
         $chapters = [['image_url' => '/images/' . $imageName]];
-        validateChapterImageOwnership($pdo, $chapters, ['id' => 1, 'link' => 'https://example.com/uno'], true);
+        validateChapterImageOwnership($pdo, $chapters, ['id' => 1, 'link' => 'https://example.com/uno'], true, [], $applicationRoot);
 
         $failed = false;
         try {
-            validateChapterImageOwnership($pdo, $chapters, ['id' => 2, 'link' => 'https://example.com/dos'], true);
+            validateChapterImageOwnership($pdo, $chapters, ['id' => 2, 'link' => 'https://example.com/dos'], true, [], $applicationRoot);
         } catch (RuntimeException $e) {
             $failed = true;
         }
         assert_true($failed);
     } finally {
         @unlink($imagePath);
-        if ($createdImagesDir) {
-            @rmdir($imagesDir);
-        }
+        @rmdir($imagesDir);
+        @rmdir($applicationRoot);
     }
 });
 

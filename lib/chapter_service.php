@@ -90,9 +90,9 @@ function chapterImageIsLocal(string $imageUrl, array $podcast): bool
  * Comprueba que el fichero local ya pertenece al podcast por alguna referencia
  * propia. En modo único cualquier imagen local existente pertenece al canal.
  */
-function podcastOwnsChapterImage(PDO $pdo, int $podcastId, string $imageUrl, bool $isMulti): bool
+function podcastOwnsChapterImage(PDO $pdo, int $podcastId, string $imageUrl, bool $isMulti, ?string $applicationRoot = null): bool
 {
-    $targetPath = resolveLocalImagePathFromUrl($imageUrl);
+    $targetPath = resolveLocalImagePathFromUrl($imageUrl, $applicationRoot);
     if ($targetPath === null) {
         return false;
     }
@@ -114,7 +114,7 @@ function podcastOwnsChapterImage(PDO $pdo, int $podcastId, string $imageUrl, boo
     $references = array_merge($references, $chapterStmt->fetchAll(PDO::FETCH_COLUMN));
 
     foreach ($references as $reference) {
-        $referencePath = resolveLocalImagePathFromUrl((string) $reference);
+        $referencePath = resolveLocalImagePathFromUrl((string) $reference, $applicationRoot);
         if ($referencePath !== null && hash_equals($targetPath, $referencePath)) {
             return true;
         }
@@ -123,7 +123,7 @@ function podcastOwnsChapterImage(PDO $pdo, int $podcastId, string $imageUrl, boo
 }
 
 /** Valida la pertenencia de todas las imágenes locales antes de persistir. */
-function validateChapterImageOwnership(PDO $pdo, array $chapters, array $podcast, bool $isMulti, array $additionalOwnedUrls = []): void
+function validateChapterImageOwnership(PDO $pdo, array $chapters, array $podcast, bool $isMulti, array $additionalOwnedUrls = [], ?string $applicationRoot = null): void
 {
     $podcastId = (int) ($podcast['id'] ?? 0);
     foreach ($chapters as $chapter) {
@@ -135,14 +135,14 @@ function validateChapterImageOwnership(PDO $pdo, array $chapters, array $podcast
         if (preg_match('#^/(?:[a-z0-9-]+/)?images/.+#', $localPath) !== 1) {
             throw new RuntimeException(__('Las imágenes locales de capítulos deben estar dentro de /images/.'));
         }
-        if (resolveLocalImagePathFromUrl($imageUrl) === null) {
+        if (resolveLocalImagePathFromUrl($imageUrl, $applicationRoot) === null) {
             throw new RuntimeException(__('La imagen local del capítulo no pertenece al podcast activo.'));
         }
-        $owned = podcastOwnsChapterImage($pdo, $podcastId, $imageUrl, $isMulti);
+        $owned = podcastOwnsChapterImage($pdo, $podcastId, $imageUrl, $isMulti, $applicationRoot);
         if (!$owned && $additionalOwnedUrls !== []) {
-            $wantedPath = resolveLocalImagePathFromUrl($imageUrl);
+            $wantedPath = resolveLocalImagePathFromUrl($imageUrl, $applicationRoot);
             foreach ($additionalOwnedUrls as $ownedUrl) {
-                $candidatePath = resolveLocalImagePathFromUrl((string) $ownedUrl);
+                $candidatePath = resolveLocalImagePathFromUrl((string) $ownedUrl, $applicationRoot);
                 if ($wantedPath !== null && $candidatePath !== null && hash_equals($wantedPath, $candidatePath)) {
                     $owned = true;
                     break;

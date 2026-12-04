@@ -571,7 +571,7 @@ function resolveEpisodeDuration(string $duration, string $audioUrl): string
  * Verifica que la ruta resuelta no escape de la raíz del proyecto (protección path traversal).
  * Devuelve null si la ruta no existe como fichero o queda fuera del proyecto.
  */
-function resolveLocalImagePathFromUrl(string $imageUrl): ?string
+function resolveLocalImagePathFromUrl(string $imageUrl, ?string $applicationRoot = null): ?string
 {
     $raw = trim($imageUrl);
     if ($raw === '') {
@@ -585,7 +585,9 @@ function resolveLocalImagePathFromUrl(string $imageUrl): ?string
         return null;
     }
 
-    $projectRoot = realpath(__DIR__ . '/..');
+    // La raíz opcional permite validar almacenes aislados en pruebas sin escribir
+    // en el repositorio; en ejecución normal siempre se usa la raíz de EasyPodcast.
+    $projectRoot = realpath($applicationRoot ?? (__DIR__ . '/..'));
     if ($projectRoot === false) {
         return null;
     }
