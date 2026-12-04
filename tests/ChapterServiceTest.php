@@ -39,6 +39,38 @@ test('chapterDocument genera JSON Chapters 1.2.0', function () {
     ], chapterDocument([['startTime' => 12, 'title' => 'Tema', 'id' => 4]]));
 });
 
+test('validateEpisodeChapters admite enlaces e imágenes HTTPS y bloquea esquemas inseguros', function () {
+    $valid = validateEpisodeChapters([[
+        'startTime' => 12,
+        'title' => 'Tema',
+        'url' => 'https://example.com/tema',
+        'img' => 'https://example.com/tema.jpg',
+    ]], '00:01:00');
+    assert_eq('https://example.com/tema', $valid[0]['url']);
+    assert_eq('https://example.com/tema.jpg', $valid[0]['image_url']);
+
+    foreach (['javascript:alert(1)', 'http://example.com/inseguro'] as $unsafeUrl) {
+        $failed = false;
+        try {
+            validateEpisodeChapters([['startTime' => 0, 'title' => 'Tema', 'url' => $unsafeUrl]]);
+        } catch (RuntimeException $e) {
+            $failed = true;
+        }
+        assert_true($failed);
+    }
+});
+
+test('chapterDocument publica img y url con los nombres del estándar', function () {
+    $document = chapterDocument([[
+        'startTime' => 12,
+        'title' => 'Tema',
+        'url' => 'https://example.com/tema',
+        'img' => 'https://example.com/tema.jpg',
+    ]]);
+    assert_eq('https://example.com/tema.jpg', $document['chapters'][0]['img']);
+    assert_eq('https://example.com/tema', $document['chapters'][0]['url']);
+});
+
 test('buildChaptersUrl mantiene el endpoint en la raíz', function () {
     assert_eq('https://example.com/chapters?episode_id=8', buildChaptersUrl('https://example.com/podcast', 8));
 });
@@ -55,10 +87,40 @@ test('la migración y el servicio aíslan capítulos por podcast', function () {
     $pdo->exec('INSERT INTO podcast (id) VALUES (1), (2)');
     $pdo->exec('INSERT INTO episodes (id, podcast_id) VALUES (10, 1), (20, 2)');
     migration_v31($pdo);
+    migration_v32($pdo);
     replaceEpisodeChapters($pdo, 10, 1, [['start_time' => 0.0, 'title' => 'Uno']]);
     replaceEpisodeChapters($pdo, 20, 2, [['start_time' => 5.0, 'title' => 'Dos']]);
     assert_eq('Uno', loadEpisodeChapters($pdo, 10, 1)[0]['title']);
     assert_eq([], loadEpisodeChapters($pdo, 10, 2));
+});
+
+test('las imágenes locales respetan pertenencia Multipodcast', function () {
+    if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+        return;
+    }
+    $imageName = 'chapter-ownership-' . bin2hex(random_bytes(5)) . '.jpg';
+    $imagePath = __DIR__ . '/../images/' . $imageName;
+    file_put_contents($imagePath, 'test');
+    try {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo->exec((string) file_get_contents(__DIR__ . '/../schema.sql'));
+        $pdo->exec("INSERT INTO podcast (id, title, description, link, slug) VALUES (1, 'Uno', '', 'https://example.com/uno', 'uno'), (2, 'Dos', '', 'https://example.com/dos', 'dos')");
+        $stmt = $pdo->prepare("INSERT INTO episodes (podcast_id, guid, title, content, audio_url, audio_mime_type, audio_size_bytes, image_url) VALUES (1, 'g1', 'Uno', '', '/audios/uno.mp3', 'audio/mpeg', 1, :image_url)");
+        $stmt->execute([':image_url' => '/images/' . $imageName]);
+        $chapters = [['image_url' => '/images/' . $imageName]];
+        validateChapterImageOwnership($pdo, $chapters, ['id' => 1, 'link' => 'https://example.com/uno'], true);
+
+        $failed = false;
+        try {
+            validateChapterImageOwnership($pdo, $chapters, ['id' => 2, 'link' => 'https://example.com/dos'], true);
+        } catch (RuntimeException $e) {
+            $failed = true;
+        }
+        assert_true($failed);
+    } finally {
+        @unlink($imagePath);
+    }
 });
 
 test('las cadenas de capítulos interactivos existen en todos los idiomas', function () {
@@ -71,6 +133,15 @@ test('las cadenas de capítulos interactivos existen en todos los idiomas', func
         'Usa tiempos de capítulo válidos, por ejemplo 00:01:30.',
         'Los tiempos de capítulos deben estar ordenados y no pueden repetirse.',
         'El inicio de un capítulo no puede alcanzar ni superar la duración del episodio.',
+        'La URL del capítulo no es válida o no es segura.',
+        'Las imágenes locales de capítulos deben estar dentro de /images/.',
+        'La imagen local del capítulo no pertenece al podcast activo.',
+        'Enlace relacionado', 'Imagen del capítulo', 'Subir', 'Bajar',
+        'Importar JSON Chapters',
+        'El fichero de capítulos no es un JSON Chapters válido.',
+        'Capítulos importados. Revisa los datos antes de guardar.',
+        'Añade tiempos, títulos, enlaces e imágenes HTTPS opcionales. Usa los controles para reordenar sin perder la secuencia temporal.',
+        'Más información sobre %s',
         'Listar capítulos interactivos', 'Crear capítulo interactivo',
         'Actualizar capítulo interactivo', 'Borrar capítulo interactivo',
     ];

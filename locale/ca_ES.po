@@ -2724,3 +2724,38 @@ msgstr "Els capítols interactius no tenen un format vàlid."
 
 msgid "Usa tiempos de capítulo válidos, por ejemplo 00:01:30."
 msgstr "Fes servir temps de capítol vàlids, per exemple 00:01:30."
+msgid "Enlace relacionado"
+msgstr "Enllaç relacionat"
+
+msgid "Imagen del capítulo"
+msgstr "Imatge del capítol"
+
+msgid "Subir"
+msgstr "Puja"
+
+msgid "Bajar"
+msgstr "Baixa"
+
+msgid "Importar JSON Chapters"
+msgstr "Importa JSON Chapters"
+
+msgid "El fichero de capítulos no es un JSON Chapters válido."
+msgstr "El fitxer de capítols no és un JSON Chapters vàlid."
+
+msgid "Capítulos importados. Revisa los datos antes de guardar."
+msgstr "Capítols importats. Revisa les dades abans de desar."
+
+msgid "Añade tiempos, títulos, enlaces e imágenes HTTPS opcionales. Usa los controles para reordenar sin perder la secuencia temporal."
+msgstr "Afegeix temps, títols, enllaços i imatges HTTPS opcionals. Fes servir els controls per reordenar sense perdre la seqüència temporal."
+
+msgid "Más información sobre %s"
+msgstr "Més informació sobre %s"
+
+msgid "La URL del capítulo no es válida o no es segura."
+msgstr "L'URL del capítol no és vàlida o no és segura."
+
+msgid "Las imágenes locales de capítulos deben estar dentro de /images/."
+msgstr "Les imatges locals dels capítols han d'estar dins de /images/."
+
+msgid "La imagen local del capítulo no pertenece al podcast activo."
+msgstr "La imatge local del capítol no pertany al podcast actiu."

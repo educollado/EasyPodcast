@@ -49,8 +49,17 @@ function apiValidateChapterMutation(PDO $pdo, int $episodeId, array $candidate, 
         $combined[] = $chapter;
     }
     $combined[] = $candidate;
-    usort($combined, static fn (array $a, array $b): int => (float) $a['startTime'] <=> (float) $b['startTime']);
+    usort($combined, static fn (array $a, array $b): int =>
+        (parseChapterStartTime($a['startTime'] ?? $a['start_time'] ?? null) ?? -1)
+        <=> (parseChapterStartTime($b['startTime'] ?? $b['start_time'] ?? null) ?? -1)
+    );
     $validated = validateEpisodeChapters($combined, (string) ($episode['duration'] ?? ''));
+    validateChapterImageOwnership(
+        $pdo,
+        $validated,
+        activePodcast($pdo) ?? [],
+        multipodcastEnabled($pdo)
+    );
     $targetStart = parseChapterStartTime($candidate['startTime'] ?? $candidate['start_time'] ?? null);
     if ($targetStart === null) {
         throw new RuntimeException(__('Usa tiempos de capítulo válidos, por ejemplo 00:01:30.'));
@@ -87,10 +96,18 @@ function apiCreateChapter(PDO $pdo, int $episodeId, array $body): void
     }
     $podcastId = activePodcastId($pdo);
     $position = count(loadEpisodeChapters($pdo, $episodeId, $podcastId));
-    $stmt = $pdo->prepare('INSERT INTO episode_chapters (podcast_id, episode_id, start_time, title, position) VALUES (:podcast_id, :episode_id, :start_time, :title, :position)');
+    $stmt = $pdo->prepare('INSERT INTO episode_chapters (podcast_id, episode_id, start_time, title, url, image_url, position) VALUES (:podcast_id, :episode_id, :start_time, :title, :url, :image_url, :position)');
     $pdo->beginTransaction();
     try {
-        $stmt->execute([':podcast_id' => $podcastId, ':episode_id' => $episodeId, ':start_time' => $chapter['start_time'], ':title' => $chapter['title'], ':position' => $position]);
+        $stmt->execute([
+            ':podcast_id' => $podcastId,
+            ':episode_id' => $episodeId,
+            ':start_time' => $chapter['start_time'],
+            ':title' => $chapter['title'],
+            ':url' => $chapter['url'],
+            ':image_url' => $chapter['image_url'],
+            ':position' => $position,
+        ]);
         $id = (int) $pdo->lastInsertId();
         apiReorderChapters($pdo, $episodeId, $podcastId);
         $pdo->commit();
@@ -110,7 +127,7 @@ function apiCreateChapter(PDO $pdo, int $episodeId, array $body): void
 function apiUpdateChapter(PDO $pdo, int $episodeId, int $chapterId, array $body): void
 {
     $podcastId = activePodcastId($pdo);
-    $find = $pdo->prepare('SELECT start_time, title FROM episode_chapters WHERE id = :id AND episode_id = :episode_id AND podcast_id = :podcast_id LIMIT 1');
+    $find = $pdo->prepare('SELECT start_time, title, url, image_url FROM episode_chapters WHERE id = :id AND episode_id = :episode_id AND podcast_id = :podcast_id LIMIT 1');
     $find->execute([':id' => $chapterId, ':episode_id' => $episodeId, ':podcast_id' => $podcastId]);
     $existing = $find->fetch(PDO::FETCH_ASSOC);
     if (!$existing) {
@@ -119,16 +136,26 @@ function apiUpdateChapter(PDO $pdo, int $episodeId, int $chapterId, array $body)
     $candidate = [
         'startTime' => $body['startTime'] ?? $body['start_time'] ?? $existing['start_time'],
         'title' => $body['title'] ?? $existing['title'],
+        'url' => $body['url'] ?? $existing['url'],
+        'img' => $body['img'] ?? $body['image_url'] ?? $existing['image_url'],
     ];
     try {
         [$chapter] = apiValidateChapterMutation($pdo, $episodeId, $candidate, $chapterId);
     } catch (RuntimeException $e) {
         apiError($e->getMessage());
     }
-    $update = $pdo->prepare('UPDATE episode_chapters SET start_time = :start_time, title = :title WHERE id = :id AND episode_id = :episode_id AND podcast_id = :podcast_id');
+    $update = $pdo->prepare('UPDATE episode_chapters SET start_time = :start_time, title = :title, url = :url, image_url = :image_url WHERE id = :id AND episode_id = :episode_id AND podcast_id = :podcast_id');
     $pdo->beginTransaction();
     try {
-        $update->execute([':start_time' => $chapter['start_time'], ':title' => $chapter['title'], ':id' => $chapterId, ':episode_id' => $episodeId, ':podcast_id' => $podcastId]);
+        $update->execute([
+            ':start_time' => $chapter['start_time'],
+            ':title' => $chapter['title'],
+            ':url' => $chapter['url'],
+            ':image_url' => $chapter['image_url'],
+            ':id' => $chapterId,
+            ':episode_id' => $episodeId,
+            ':podcast_id' => $podcastId,
+        ]);
         apiReorderChapters($pdo, $episodeId, $podcastId);
         $pdo->commit();
     } catch (Throwable $e) {

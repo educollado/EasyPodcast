@@ -351,6 +351,7 @@ function saveEpisode(
     // pero antes de modificar la base de datos.
     try {
         $validatedChapters = decodeEpisodeChapters((string) ($form['chapters_json'] ?? '[]'), $form['duration']);
+        validateChapterImageOwnership($pdo, $validatedChapters, $podcast, $isMulti, [(string) ($form['image_url'] ?? '')]);
     } catch (RuntimeException $e) {
         return ['error' => $e->getMessage(), 'notice' => '', 'form' => $form];
     }

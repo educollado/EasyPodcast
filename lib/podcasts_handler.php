@@ -430,6 +430,11 @@ function podcastMediaBasenames(PDO $pdo, int $podcastId): array
         addMediaUrlBasename($media['images'], (string) ($episode['image_url'] ?? ''), 'images');
         addMediaBasenamesFromHtml($media['images'], (string) ($episode['content'] ?? ''), 'images');
     }
+    $chapterStmt = $pdo->prepare('SELECT image_url FROM episode_chapters WHERE podcast_id = :podcast_id AND image_url IS NOT NULL');
+    $chapterStmt->execute([':podcast_id' => $podcastId]);
+    foreach ($chapterStmt->fetchAll(PDO::FETCH_COLUMN) as $chapterImage) {
+        addMediaUrlBasename($media['images'], (string) $chapterImage, 'images');
+    }
     $podcast = podcastById($pdo, $podcastId) ?? [];
     addMediaUrlBasename($media['images'], (string) ($podcast['image_url'] ?? ''), 'images');
     addMediaUrlBasename($media['images'], (string) ($podcast['hero_image_url'] ?? ''), 'images');

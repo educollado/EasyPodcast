@@ -200,6 +200,24 @@ function runMigrations(string $dbPath): void
         $pdo->exec('PRAGMA user_version = 31');
         $version = 31;
     }
+
+    if ($version < 32) {
+        migration_v32($pdo);
+        $pdo->exec('PRAGMA user_version = 32');
+        $version = 32;
+    }
+}
+
+/** Migración v32: enlaces e imágenes opcionales de capítulos enriquecidos. */
+function migration_v32(PDO $pdo): void
+{
+    $columns = array_column($pdo->query('PRAGMA table_info(episode_chapters)')->fetchAll(), 'name');
+    if (!in_array('url', $columns, true)) {
+        $pdo->exec('ALTER TABLE episode_chapters ADD COLUMN url TEXT');
+    }
+    if (!in_array('image_url', $columns, true)) {
+        $pdo->exec('ALTER TABLE episode_chapters ADD COLUMN image_url TEXT');
+    }
 }
 
 /** Migración v31: capítulos Podcasting 2.0 asociados a episodio y podcast. */

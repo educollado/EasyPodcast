@@ -158,13 +158,21 @@
     var rows = document.getElementById('chapter_rows');
     var storage = document.getElementById('chapters_json');
     var addButton = document.getElementById('add_chapter_row');
-    if (!fieldset || !rows || !storage || !addButton) {
+    var importInput = document.getElementById('import_chapters_file');
+    var importStatus = document.getElementById('chapter_import_status');
+    if (!fieldset || !rows || !storage || !addButton || !importInput || !importStatus) {
       return;
     }
 
     var removeLabel = fieldset.getAttribute('data-remove-label') || 'Eliminar';
     var startLabel = fieldset.getAttribute('data-start-label') || 'Tiempo de inicio';
     var titleLabel = fieldset.getAttribute('data-title-label') || 'Título';
+    var linkLabel = fieldset.getAttribute('data-link-label') || 'Enlace';
+    var imageLabel = fieldset.getAttribute('data-image-label') || 'Imagen';
+    var upLabel = fieldset.getAttribute('data-up-label') || 'Subir';
+    var downLabel = fieldset.getAttribute('data-down-label') || 'Bajar';
+    var importError = fieldset.getAttribute('data-import-error') || 'JSON inválido';
+    var importSuccess = fieldset.getAttribute('data-import-success') || 'Importado';
 
     // El servidor vuelve a validar el JSON; aquí solo mantenemos sincronizada
     // la interfaz para que también funcione con filas añadidas dinámicamente.
@@ -173,7 +181,9 @@
       rows.querySelectorAll('.chapter-editor-row').forEach(function (row) {
         chapters.push({
           startTime: row.querySelector('[data-chapter-start]').value.trim(),
-          title: row.querySelector('[data-chapter-title]').value.trim()
+          title: row.querySelector('[data-chapter-title]').value.trim(),
+          url: row.querySelector('[data-chapter-link]').value.trim(),
+          img: row.querySelector('[data-chapter-image]').value.trim()
         });
       });
       storage.value = JSON.stringify(chapters);
@@ -197,6 +207,64 @@
       title.setAttribute('data-chapter-title', '');
       title.value = chapter && chapter.title ? String(chapter.title) : '';
 
+      var link = document.createElement('input');
+      link.type = 'text';
+      link.inputMode = 'url';
+      link.placeholder = 'https://';
+      link.setAttribute('aria-label', linkLabel);
+      link.setAttribute('data-chapter-link', '');
+      link.value = chapter && chapter.url ? String(chapter.url) : '';
+
+      var image = document.createElement('input');
+      image.type = 'text';
+      image.inputMode = 'url';
+      image.placeholder = 'https://';
+      image.setAttribute('aria-label', imageLabel);
+      image.setAttribute('data-chapter-image', '');
+      image.value = chapter && (chapter.img || chapter.image_url) ? String(chapter.img || chapter.image_url) : '';
+
+      var controls = document.createElement('div');
+      controls.className = 'chapter-row-controls';
+
+      function moveRow(direction) {
+        var sibling = direction < 0 ? row.previousElementSibling : row.nextElementSibling;
+        if (!sibling) {
+          return;
+        }
+        // El tiempo pertenece a la posición cronológica. Al mover el contenido
+        // se intercambian los tiempos para conservar siempre el orden ascendente.
+        var ownStart = row.querySelector('[data-chapter-start]');
+        var siblingStart = sibling.querySelector('[data-chapter-start]');
+        var previousTime = ownStart.value;
+        ownStart.value = siblingStart.value;
+        siblingStart.value = previousTime;
+        if (direction < 0) {
+          rows.insertBefore(row, sibling);
+        } else {
+          rows.insertBefore(sibling, row);
+        }
+        sync();
+        row.querySelector(direction < 0 ? '[data-chapter-up]' : '[data-chapter-down]').focus();
+      }
+
+      var moveUp = document.createElement('button');
+      moveUp.type = 'button';
+      moveUp.className = 'small-btn';
+      moveUp.textContent = '↑';
+      moveUp.title = upLabel;
+      moveUp.setAttribute('aria-label', upLabel);
+      moveUp.setAttribute('data-chapter-up', '');
+      moveUp.addEventListener('click', function () { moveRow(-1); });
+
+      var moveDown = document.createElement('button');
+      moveDown.type = 'button';
+      moveDown.className = 'small-btn';
+      moveDown.textContent = '↓';
+      moveDown.title = downLabel;
+      moveDown.setAttribute('aria-label', downLabel);
+      moveDown.setAttribute('data-chapter-down', '');
+      moveDown.addEventListener('click', function () { moveRow(1); });
+
       var remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'small-btn chapter-remove';
@@ -208,7 +276,10 @@
 
       start.addEventListener('input', sync);
       title.addEventListener('input', sync);
-      row.append(start, title, remove);
+      link.addEventListener('input', sync);
+      image.addEventListener('input', sync);
+      controls.append(moveUp, moveDown, remove);
+      row.append(start, title, link, image, controls);
       rows.appendChild(row);
     }
 
@@ -224,6 +295,41 @@
     addButton.addEventListener('click', function () {
       addRow(null);
       sync();
+    });
+
+    importInput.addEventListener('change', function () {
+      var file = importInput.files && importInput.files[0] ? importInput.files[0] : null;
+      importStatus.textContent = '';
+      if (!file || file.size > 2097152) {
+        importStatus.textContent = importError;
+        return;
+      }
+      var reader = new FileReader();
+      reader.addEventListener('load', function () {
+        try {
+          var documentData = JSON.parse(String(reader.result || ''));
+          if (!documentData || !Array.isArray(documentData.chapters)) {
+            throw new Error('invalid chapters');
+          }
+          rows.replaceChildren();
+          documentData.chapters.forEach(function (chapter) {
+            addRow({
+              startTime: chapter.startTime,
+              title: chapter.title || '',
+              url: chapter.url || '',
+              img: chapter.img || ''
+            });
+          });
+          sync();
+          importStatus.textContent = importSuccess;
+        } catch (error) {
+          importStatus.textContent = importError;
+        }
+      });
+      reader.addEventListener('error', function () {
+        importStatus.textContent = importError;
+      });
+      reader.readAsText(file, 'UTF-8');
     });
   }
 

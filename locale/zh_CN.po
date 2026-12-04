@@ -3216,3 +3216,38 @@ msgstr "交互式章节格式无效。"
 
 msgid "Usa tiempos de capítulo válidos, por ejemplo 00:01:30."
 msgstr "请使用有效的章节时间，例如 00:01:30。"
+msgid "Enlace relacionado"
+msgstr "相关链接"
+
+msgid "Imagen del capítulo"
+msgstr "章节图片"
+
+msgid "Subir"
+msgstr "上移"
+
+msgid "Bajar"
+msgstr "下移"
+
+msgid "Importar JSON Chapters"
+msgstr "导入 JSON Chapters"
+
+msgid "El fichero de capítulos no es un JSON Chapters válido."
+msgstr "章节文件不是有效的 JSON Chapters。"
+
+msgid "Capítulos importados. Revisa los datos antes de guardar."
+msgstr "章节已导入。保存前请检查数据。"
+
+msgid "Añade tiempos, títulos, enlaces e imágenes HTTPS opcionales. Usa los controles para reordenar sin perder la secuencia temporal."
+msgstr "添加时间、标题以及可选的 HTTPS 链接和图片。使用控件重新排序，同时保持时间顺序。"
+
+msgid "Más información sobre %s"
+msgstr "有关 %s 的更多信息"
+
+msgid "La URL del capítulo no es válida o no es segura."
+msgstr "章节 URL 无效或不安全。"
+
+msgid "Las imágenes locales de capítulos deben estar dentro de /images/."
+msgstr "本地章节图片必须位于 /images/ 中。"
+
+msgid "La imagen local del capítulo no pertenece al podcast activo."
+msgstr "本地章节图片不属于当前播客。"

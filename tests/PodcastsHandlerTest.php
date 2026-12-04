@@ -116,6 +116,20 @@ function podcastsHandlerIntegrationDatabase(string $root): array
     return [$pdo, $dbPath];
 }
 
+test('podcastMediaBasenames incluye imágenes de capítulos enriquecidos', function () {
+    if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+        return;
+    }
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->exec((string) file_get_contents(__DIR__ . '/../schema.sql'));
+    $pdo->exec("INSERT INTO podcast (id, title, description, link) VALUES (1, 'Canal', '', 'https://example.com')");
+    $pdo->exec("INSERT INTO episodes (id, podcast_id, guid, title, content, audio_url, audio_mime_type, audio_size_bytes) VALUES (1, 1, 'g1', 'Episodio', '', '/audios/a.mp3', 'audio/mpeg', 1)");
+    $pdo->exec("INSERT INTO episode_chapters (podcast_id, episode_id, start_time, title, image_url, position) VALUES (1, 1, 0, 'Inicio', '/images/chapter.jpg', 0)");
+    $media = podcastMediaBasenames($pdo, 1);
+    assert_true(isset($media['images']['chapter.jpg']));
+});
+
 test('activar Multipodcast asigna el directorio sin mover medios ni cambiar sus URLs', function () {
     if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
         return;

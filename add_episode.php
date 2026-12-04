@@ -228,12 +228,26 @@ extract($data);  // form, isEditing, editingEpisodeId, error, notice
           </label>
         </div>
 
-        <fieldset class="chapter-editor grid-section" data-remove-label="<?= esc(__('Eliminar')) ?>" data-start-label="<?= esc(__('Tiempo de inicio')) ?>" data-title-label="<?= esc(__('Título del capítulo interactivo')) ?>">
+        <fieldset class="chapter-editor grid-section"
+                  data-remove-label="<?= esc(__('Eliminar')) ?>"
+                  data-start-label="<?= esc(__('Tiempo de inicio')) ?>"
+                  data-title-label="<?= esc(__('Título del capítulo interactivo')) ?>"
+                  data-link-label="<?= esc(__('Enlace relacionado')) ?>"
+                  data-image-label="<?= esc(__('Imagen del capítulo')) ?>"
+                  data-up-label="<?= esc(__('Subir')) ?>"
+                  data-down-label="<?= esc(__('Bajar')) ?>"
+                  data-import-error="<?= esc(__('El fichero de capítulos no es un JSON Chapters válido.')) ?>"
+                  data-import-success="<?= esc(__('Capítulos importados. Revisa los datos antes de guardar.')) ?>">
           <legend><?= __('Capítulos interactivos') ?></legend>
-          <p class="help"><?= __('Añade tiempos en formato HH:MM:SS y títulos. Deben estar ordenados y dentro de la duración del episodio.') ?></p>
+          <p class="help"><?= __('Añade tiempos, títulos, enlaces e imágenes HTTPS opcionales. Usa los controles para reordenar sin perder la secuencia temporal.') ?></p>
           <input id="chapters_json" type="hidden" name="chapters_json" value="<?= esc((string) ($form['chapters_json'] ?? '[]')) ?>">
           <div id="chapter_rows" class="chapter-editor-rows"></div>
-          <button id="add_chapter_row" class="small-btn" type="button"><?= __('Añadir capítulo interactivo') ?></button>
+          <div class="chapter-editor-actions">
+            <button id="add_chapter_row" class="small-btn" type="button"><?= __('Añadir capítulo interactivo') ?></button>
+            <label class="small-btn chapter-import-label" for="import_chapters_file"><?= __('Importar JSON Chapters') ?></label>
+            <input id="import_chapters_file" class="chapter-import-input" type="file" accept=".json,application/json,application/json+chapters">
+          </div>
+          <p id="chapter_import_status" class="help" role="status" aria-live="polite"></p>
         </fieldset>
 
         <div class="actions">

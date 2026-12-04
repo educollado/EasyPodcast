@@ -8,7 +8,30 @@
     if (!player) {
       return;
     }
-    document.querySelectorAll('[data-chapter-time]').forEach(function (button) {
+    var buttons = Array.from(document.querySelectorAll('[data-chapter-time]'));
+
+    function updateActiveChapter() {
+      var activeIndex = -1;
+      buttons.forEach(function (button, index) {
+        if (Number(button.getAttribute('data-chapter-time')) <= player.currentTime) {
+          activeIndex = index;
+        }
+      });
+      buttons.forEach(function (button, index) {
+        var item = button.closest('[data-chapter-item]');
+        var active = index === activeIndex;
+        if (item) {
+          item.classList.toggle('is-active', active);
+        }
+        if (active) {
+          button.setAttribute('aria-current', 'true');
+        } else {
+          button.removeAttribute('aria-current');
+        }
+      });
+    }
+
+    buttons.forEach(function (button) {
       button.addEventListener('click', function () {
         var seconds = Number(button.getAttribute('data-chapter-time'));
         if (!Number.isFinite(seconds) || seconds < 0) {
@@ -20,7 +43,12 @@
           playback.catch(function () { /* El navegador puede exigir interacción adicional. */ });
         }
         player.focus();
+        updateActiveChapter();
       });
     });
+    player.addEventListener('timeupdate', updateActiveChapter);
+    player.addEventListener('seeked', updateActiveChapter);
+    player.addEventListener('loadedmetadata', updateActiveChapter);
+    updateActiveChapter();
   });
 }());

@@ -109,6 +109,17 @@ Abre **Administración > Añadir**.
 
 Para publicar o programar hacen falta el contenido y los datos válidos del audio. Un borrador solo necesita título.
 
+### Capítulos interactivos
+
+En el editor del episodio puedes dividir el audio en puntos navegables:
+
+1. Pulsa **Añadir capítulo interactivo** e indica el tiempo inicial y el título.
+2. Opcionalmente añade un enlace relacionado y una imagen HTTPS. Las imágenes locales deben existir en `/images/` y pertenecer al podcast activo.
+3. Usa las flechas para cambiar el orden. EasyPodcast intercambia las marcas temporales para mantener la secuencia cronológica.
+4. Para reutilizar un fichero compatible, pulsa **Importar JSON Chapters**, revisa las filas importadas y guarda el episodio.
+
+Los tiempos no pueden repetirse ni superar la duración del audio. En la página pública, pulsar una fila salta a ese instante; mientras se reproduce, el capítulo activo queda resaltado. El feed enlaza automáticamente el documento JSON mediante Podcasting 2.0.
+
 ### Grabar desde el navegador
 
 1. Despliega **Grabar desde micrófono**.

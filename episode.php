@@ -152,11 +152,17 @@ if ($error !== '') {
                 <h2 id="interactive-chapters-title"><?= __('Capítulos interactivos') ?></h2>
                 <ol>
                   <?php foreach ($interactiveChapters as $chapter): ?>
-                    <li>
+                    <li data-chapter-item>
+                      <?php if (!empty($chapter['img'])): ?>
+                        <img class="chapter-image" src="<?= esc((string) $chapter['img']) ?>" alt="" loading="lazy" decoding="async">
+                      <?php endif; ?>
                       <button type="button" data-chapter-time="<?= esc((string) $chapter['startTime']) ?>">
                         <span class="chapter-time"><?= esc(formatChapterStartTime((float) $chapter['startTime'])) ?></span>
                         <span><?= esc((string) $chapter['title']) ?></span>
                       </button>
+                      <?php if (!empty($chapter['url'])): ?>
+                        <a class="chapter-link" href="<?= esc((string) $chapter['url']) ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= esc(__('Más información sobre %s', (string) $chapter['title'])) ?>">↗</a>
+                      <?php endif; ?>
                     </li>
                   <?php endforeach; ?>
                 </ol>

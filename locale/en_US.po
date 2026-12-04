@@ -2727,3 +2727,38 @@ msgstr "The interactive chapters do not have a valid format."
 
 msgid "Usa tiempos de capítulo válidos, por ejemplo 00:01:30."
 msgstr "Use valid chapter times, for example 00:01:30."
+msgid "Enlace relacionado"
+msgstr "Related link"
+
+msgid "Imagen del capítulo"
+msgstr "Chapter image"
+
+msgid "Subir"
+msgstr "Move up"
+
+msgid "Bajar"
+msgstr "Move down"
+
+msgid "Importar JSON Chapters"
+msgstr "Import JSON Chapters"
+
+msgid "El fichero de capítulos no es un JSON Chapters válido."
+msgstr "The chapter file is not valid JSON Chapters."
+
+msgid "Capítulos importados. Revisa los datos antes de guardar."
+msgstr "Chapters imported. Review the data before saving."
+
+msgid "Añade tiempos, títulos, enlaces e imágenes HTTPS opcionales. Usa los controles para reordenar sin perder la secuencia temporal."
+msgstr "Add times, titles, and optional HTTPS links and images. Use the controls to reorder without losing the timeline."
+
+msgid "Más información sobre %s"
+msgstr "More information about %s"
+
+msgid "La URL del capítulo no es válida o no es segura."
+msgstr "The chapter URL is invalid or unsafe."
+
+msgid "Las imágenes locales de capítulos deben estar dentro de /images/."
+msgstr "Local chapter images must be inside /images/."
+
+msgid "La imagen local del capítulo no pertenece al podcast activo."
+msgstr "The local chapter image does not belong to the active podcast."

@@ -624,6 +624,8 @@ function isImageUrlInUse(PDO $pdo, string $imageUrl): bool
         'SELECT EXISTS (
             SELECT 1 FROM episodes WHERE image_url = :episode_url
             UNION ALL
+            SELECT 1 FROM episode_chapters WHERE image_url = :chapter_url
+            UNION ALL
             SELECT 1 FROM podcast WHERE image_url = :podcast_url
             UNION ALL
             SELECT 1 FROM podcast WHERE hero_image_url = :hero_url
@@ -633,10 +635,34 @@ function isImageUrlInUse(PDO $pdo, string $imageUrl): bool
     );
     $stmt->execute([
         ':episode_url' => $imageUrl,
+        ':chapter_url' => $imageUrl,
         ':podcast_url' => $imageUrl,
         ':hero_url' => $imageUrl,
         ':summary_url' => $imageUrl,
     ]);
 
-    return (int) $stmt->fetchColumn() === 1;
+    if ((int) $stmt->fetchColumn() === 1) {
+        return true;
+    }
+
+    // Dos URLs distintas pueden resolver al mismo fichero local (absoluta y
+    // relativa). La comparación canónica evita borrar una imagen aún utilizada.
+    $targetPath = resolveLocalImagePathFromUrl($imageUrl);
+    if ($targetPath === null) {
+        return false;
+    }
+    $allUrls = $pdo->query(
+        "SELECT image_url FROM episodes WHERE image_url IS NOT NULL
+         UNION ALL SELECT image_url FROM episode_chapters WHERE image_url IS NOT NULL
+         UNION ALL SELECT image_url FROM podcast WHERE image_url IS NOT NULL
+         UNION ALL SELECT hero_image_url FROM podcast WHERE hero_image_url IS NOT NULL
+         UNION ALL SELECT summary_hero_image_url FROM app_settings WHERE summary_hero_image_url IS NOT NULL"
+    )->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($allUrls as $candidateUrl) {
+        $candidatePath = resolveLocalImagePathFromUrl((string) $candidateUrl);
+        if ($candidatePath !== null && hash_equals($targetPath, $candidatePath)) {
+            return true;
+        }
+    }
+    return false;
 }

@@ -7,7 +7,7 @@ Este documento conserva ideas pendientes de evaluación. No implica un compromis
 | Prioridad | Mejora | Objetivo | Estado |
 |---:|---|---|---|
 | 1 | Transcripciones Podcasting 2.0 | Mejorar accesibilidad, búsqueda y distribución | Implementada |
-| 2 | Capítulos interactivos | Facilitar la navegación dentro de episodios | Fase 1 implementada |
+| 2 | Capítulos interactivos | Facilitar la navegación dentro de episodios | Implementada |
 | 3 | Publicación programada exacta | Publicar a la hora prevista aunque no haya visitas | Pendiente |
 | 4 | Enlaces de apoyo | Mostrar donaciones o membresías en web y RSS | Pendiente |
 | 5 | Diagnóstico del sistema | Detectar problemas de instalación y permisos | Pendiente |

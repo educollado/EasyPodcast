@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/episode_helpers.php';
+require_once __DIR__ . '/podcast_context.php';
 
 const MAX_EPISODE_CHAPTERS = 500;
 const MAX_CHAPTER_TITLE_LENGTH = 200;
@@ -34,6 +36,123 @@ function parseChapterStartTime(mixed $value): ?float
 function chapterDurationSeconds(string $duration): ?float
 {
     return parseChapterStartTime($duration);
+}
+
+/**
+ * Valida URLs de capítulos. Los recursos externos deben usar HTTPS; las rutas
+ * locales se limitan a rutas absolutas limpias de la propia instalación.
+ */
+function normalizeChapterResourceUrl(mixed $value, bool $isImage = false): ?string
+{
+    $url = trim((string) $value);
+    if ($url === '') {
+        return null;
+    }
+    if (strlen($url) > 2048 || preg_match('/[\x00-\x1F\x7F]/', $url) === 1) {
+        throw new RuntimeException(__('La URL del capítulo no es válida o no es segura.'));
+    }
+
+    if (str_starts_with($url, '/')) {
+        $decodedPath = rawurldecode((string) parse_url($url, PHP_URL_PATH));
+        if (str_starts_with($url, '//') || preg_match('#(?:^|/)\.\.(?:/|$)#', $decodedPath) === 1) {
+            throw new RuntimeException(__('La URL del capítulo no es válida o no es segura.'));
+        }
+        if ($isImage && preg_match('#^/(?:[a-z0-9-]+/)?images/.+#', $decodedPath) !== 1) {
+            throw new RuntimeException(__('Las imágenes locales de capítulos deben estar dentro de /images/.'));
+        }
+        return $url;
+    }
+
+    $parts = parse_url($url);
+    if (!is_array($parts)
+        || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+        || trim((string) ($parts['host'] ?? '')) === ''
+        || isset($parts['user'])
+        || isset($parts['pass'])
+        || filter_var($url, FILTER_VALIDATE_URL) === false) {
+        throw new RuntimeException(__('La URL del capítulo no es válida o no es segura.'));
+    }
+    return $url;
+}
+
+/** Indica si una imagen absoluta apunta al mismo host que el podcast. */
+function chapterImageIsLocal(string $imageUrl, array $podcast): bool
+{
+    if (str_starts_with($imageUrl, '/')) {
+        return true;
+    }
+    $imageHost = strtolower((string) parse_url($imageUrl, PHP_URL_HOST));
+    $podcastHost = strtolower((string) parse_url((string) ($podcast['link'] ?? ''), PHP_URL_HOST));
+    return $imageHost !== '' && $podcastHost !== '' && hash_equals($podcastHost, $imageHost);
+}
+
+/**
+ * Comprueba que el fichero local ya pertenece al podcast por alguna referencia
+ * propia. En modo único cualquier imagen local existente pertenece al canal.
+ */
+function podcastOwnsChapterImage(PDO $pdo, int $podcastId, string $imageUrl, bool $isMulti): bool
+{
+    $targetPath = resolveLocalImagePathFromUrl($imageUrl);
+    if ($targetPath === null) {
+        return false;
+    }
+    if (!$isMulti) {
+        return true;
+    }
+
+    $references = [];
+    $episodeStmt = $pdo->prepare('SELECT image_url FROM episodes WHERE podcast_id = :podcast_id AND image_url IS NOT NULL');
+    $episodeStmt->execute([':podcast_id' => $podcastId]);
+    $references = array_merge($references, $episodeStmt->fetchAll(PDO::FETCH_COLUMN));
+    $podcastStmt = $pdo->prepare('SELECT image_url, hero_image_url FROM podcast WHERE id = :podcast_id');
+    $podcastStmt->execute([':podcast_id' => $podcastId]);
+    $podcastRow = $podcastStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    $references[] = $podcastRow['image_url'] ?? '';
+    $references[] = $podcastRow['hero_image_url'] ?? '';
+    $chapterStmt = $pdo->prepare('SELECT image_url FROM episode_chapters WHERE podcast_id = :podcast_id AND image_url IS NOT NULL');
+    $chapterStmt->execute([':podcast_id' => $podcastId]);
+    $references = array_merge($references, $chapterStmt->fetchAll(PDO::FETCH_COLUMN));
+
+    foreach ($references as $reference) {
+        $referencePath = resolveLocalImagePathFromUrl((string) $reference);
+        if ($referencePath !== null && hash_equals($targetPath, $referencePath)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Valida la pertenencia de todas las imágenes locales antes de persistir. */
+function validateChapterImageOwnership(PDO $pdo, array $chapters, array $podcast, bool $isMulti, array $additionalOwnedUrls = []): void
+{
+    $podcastId = (int) ($podcast['id'] ?? 0);
+    foreach ($chapters as $chapter) {
+        $imageUrl = (string) ($chapter['image_url'] ?? '');
+        if ($imageUrl === '' || !chapterImageIsLocal($imageUrl, $podcast)) {
+            continue;
+        }
+        $localPath = rawurldecode((string) parse_url($imageUrl, PHP_URL_PATH));
+        if (preg_match('#^/(?:[a-z0-9-]+/)?images/.+#', $localPath) !== 1) {
+            throw new RuntimeException(__('Las imágenes locales de capítulos deben estar dentro de /images/.'));
+        }
+        if (resolveLocalImagePathFromUrl($imageUrl) === null) {
+            throw new RuntimeException(__('La imagen local del capítulo no pertenece al podcast activo.'));
+        }
+        $owned = podcastOwnsChapterImage($pdo, $podcastId, $imageUrl, $isMulti);
+        if (!$owned && $additionalOwnedUrls !== []) {
+            $wantedPath = resolveLocalImagePathFromUrl($imageUrl);
+            foreach ($additionalOwnedUrls as $ownedUrl) {
+                $candidatePath = resolveLocalImagePathFromUrl((string) $ownedUrl);
+                if ($wantedPath !== null && $candidatePath !== null && hash_equals($wantedPath, $candidatePath)) {
+                    $owned = true;
+                    break;
+                }
+            }
+        }
+        if (!$owned) {
+            throw new RuntimeException(__('La imagen local del capítulo no pertenece al podcast activo.'));
+        }
+    }
 }
 
 /**
@@ -75,7 +194,12 @@ function validateEpisodeChapters(array $chapters, string $duration = ''): array
         if ($durationSeconds !== null && $durationSeconds > 0 && $start >= $durationSeconds) {
             throw new RuntimeException(__('El inicio de un capítulo no puede alcanzar ni superar la duración del episodio.'));
         }
-        $normalized[] = ['start_time' => $start, 'title' => $title];
+        $normalized[] = [
+            'start_time' => $start,
+            'title' => $title,
+            'url' => normalizeChapterResourceUrl($chapter['url'] ?? null),
+            'image_url' => normalizeChapterResourceUrl($chapter['image_url'] ?? $chapter['img'] ?? null, true),
+        ];
         $previous = $start;
     }
 
@@ -99,7 +223,7 @@ function decodeEpisodeChapters(string $json, string $duration = ''): array
 function loadEpisodeChapters(PDO $pdo, int $episodeId, int $podcastId): array
 {
     $stmt = $pdo->prepare(
-        'SELECT id, start_time, title FROM episode_chapters
+        'SELECT id, start_time, title, url, image_url FROM episode_chapters
          WHERE episode_id = :episode_id AND podcast_id = :podcast_id
          ORDER BY position ASC, start_time ASC'
     );
@@ -108,6 +232,8 @@ function loadEpisodeChapters(PDO $pdo, int $episodeId, int $podcastId): array
         'id' => (int) $row['id'],
         'startTime' => (float) $row['start_time'],
         'title' => (string) $row['title'],
+        'url' => (string) ($row['url'] ?? ''),
+        'img' => (string) ($row['image_url'] ?? ''),
     ], $stmt->fetchAll(PDO::FETCH_ASSOC));
 }
 
@@ -118,8 +244,8 @@ function replaceEpisodeChapters(PDO $pdo, int $episodeId, int $podcastId, array 
     $delete->execute([':episode_id' => $episodeId, ':podcast_id' => $podcastId]);
 
     $insert = $pdo->prepare(
-        'INSERT INTO episode_chapters (podcast_id, episode_id, start_time, title, position)
-         VALUES (:podcast_id, :episode_id, :start_time, :title, :position)'
+        'INSERT INTO episode_chapters (podcast_id, episode_id, start_time, title, url, image_url, position)
+         VALUES (:podcast_id, :episode_id, :start_time, :title, :url, :image_url, :position)'
     );
     foreach ($chapters as $position => $chapter) {
         $insert->execute([
@@ -127,6 +253,8 @@ function replaceEpisodeChapters(PDO $pdo, int $episodeId, int $podcastId, array 
             ':episode_id' => $episodeId,
             ':start_time' => $chapter['start_time'],
             ':title' => $chapter['title'],
+            ':url' => $chapter['url'],
+            ':image_url' => $chapter['image_url'],
             ':position' => $position,
         ]);
     }
@@ -148,10 +276,21 @@ function chapterDocument(array $chapters): array
 {
     return [
         'version' => '1.2.0',
-        'chapters' => array_map(static fn (array $chapter): array => [
-            'startTime' => (float) ($chapter['startTime'] ?? $chapter['start_time']),
-            'title' => (string) $chapter['title'],
-        ], $chapters),
+        'chapters' => array_map(static function (array $chapter): array {
+            $item = [
+                'startTime' => (float) ($chapter['startTime'] ?? $chapter['start_time']),
+                'title' => (string) $chapter['title'],
+            ];
+            $imageUrl = trim((string) ($chapter['img'] ?? $chapter['image_url'] ?? ''));
+            $url = trim((string) ($chapter['url'] ?? ''));
+            if ($imageUrl !== '') {
+                $item['img'] = $imageUrl;
+            }
+            if ($url !== '') {
+                $item['url'] = $url;
+            }
+            return $item;
+        }, $chapters),
     ];
 }
 

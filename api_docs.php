@@ -132,7 +132,7 @@ $baseUrl .= podcastBasePath(activePodcast($apiDocsPdo) ?? [], multipodcastEnable
             <tr><td>explicit</td><td></td><td>0 = <?= __('no') ?>, 1 = <?= __('sí') ?>, "" = <?= __('hereda del podcast') ?></td></tr>
             <tr><td>duration</td><td></td><td><?= __('Duración (HH:MM:SS)') ?></td></tr>
             <tr><td>author</td><td></td><td><?= __('Autor del episodio') ?></td></tr>
-            <tr><td>chapters</td><td></td><td><?= __('Capítulos interactivos') ?>: <code class="inline">startTime</code>, <code class="inline">title</code></td></tr>
+            <tr><td>chapters</td><td></td><td><?= __('Capítulos interactivos') ?>: <code class="inline">startTime</code>, <code class="inline">title</code>, <code class="inline">url</code>, <code class="inline">img</code></td></tr>
           </table>
           <pre>curl -s -X POST \
   -H "Authorization: Bearer TOKEN" \
@@ -168,7 +168,7 @@ $baseUrl .= podcastBasePath(activePodcast($apiDocsPdo) ?? [], multipodcastEnable
           <pre>curl -s -X POST \
   -H "Authorization: Bearer TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"startTime":90,"title":"Entrevista"}' \
+  -d '{"startTime":90,"title":"Entrevista","url":"https://example.com/entrevista","img":"https://example.com/imagen.jpg"}' \
   "<?= esc($baseUrl) ?>/api/v1/episodes/5/chapters"</pre>
         </div>
       </div>

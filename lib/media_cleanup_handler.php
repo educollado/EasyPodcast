@@ -117,6 +117,15 @@ function loadMediaCleanupData(string $dbPath, string $projectDir): array
             }
         }
 
+        // Las imágenes de capítulos enriquecidos también son referencias activas
+        // y nunca deben aparecer como huérfanas en la limpieza global.
+        $chapterImages = $pdo->query("SELECT image_url FROM episode_chapters WHERE image_url IS NOT NULL AND image_url != ''")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($chapterImages as $url) {
+            if (is_string($url) && str_contains($url, '/images/')) {
+                $usedImages[] = basename((string) parse_url($url, PHP_URL_PATH));
+            }
+        }
+
         // Imágenes usadas en episodios (acepta URLs relativas y absolutas)
         $stmt = $pdo->query("SELECT image_url FROM episodes WHERE image_url != ''");
         $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);

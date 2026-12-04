@@ -90,6 +90,8 @@ CREATE TABLE IF NOT EXISTS episode_chapters (
   episode_id INTEGER NOT NULL,
   start_time REAL NOT NULL CHECK(start_time >= 0),
   title TEXT NOT NULL CHECK(length(trim(title)) > 0),
+  url TEXT,
+  image_url TEXT,
   position INTEGER NOT NULL,
   FOREIGN KEY(podcast_id) REFERENCES podcast(id) ON DELETE CASCADE,
   FOREIGN KEY(episode_id) REFERENCES episodes(id) ON DELETE CASCADE,
@@ -252,4 +254,4 @@ END;
 
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
-PRAGMA user_version = 31;
+PRAGMA user_version = 32;
