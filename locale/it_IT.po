@@ -2553,3 +2553,44 @@ msgstr "Leggi la trascrizione"
 
 msgid "Descargar WebVTT"
 msgstr "Scarica WebVTT"
+msgid "Capítulos interactivos"
+msgstr "Capitoli interattivi"
+
+msgid "Añadir capítulo interactivo"
+msgstr "Aggiungi capitolo interattivo"
+
+msgid "Tiempo de inicio"
+msgstr "Ora di inizio"
+
+msgid "Título del capítulo interactivo"
+msgstr "Titolo del capitolo interattivo"
+
+msgid "Añade tiempos en formato HH:MM:SS y títulos. Deben estar ordenados y dentro de la duración del episodio."
+msgstr "Aggiungi tempi nel formato HH:MM:SS e titoli. Devono essere ordinati e rientrare nella durata dell'episodio."
+
+msgid "Cada capítulo interactivo debe tener un título."
+msgstr "Ogni capitolo interattivo deve avere un titolo."
+
+msgid "Los tiempos de capítulos deben estar ordenados y no pueden repetirse."
+msgstr "I tempi dei capitoli devono essere ordinati e non possono ripetersi."
+
+msgid "El inicio de un capítulo no puede alcanzar ni superar la duración del episodio."
+msgstr "L'inizio di un capitolo non può raggiungere o superare la durata dell'episodio."
+
+msgid "Listar capítulos interactivos"
+msgstr "Elenca capitoli interattivi"
+
+msgid "Crear capítulo interactivo"
+msgstr "Crea capitolo interattivo"
+
+msgid "Actualizar capítulo interactivo"
+msgstr "Aggiorna capitolo interattivo"
+
+msgid "Borrar capítulo interactivo"
+msgstr "Elimina capitolo interattivo"
+
+msgid "Los capítulos interactivos no tienen un formato válido."
+msgstr "I capitoli interattivi non hanno un formato valido."
+
+msgid "Usa tiempos de capítulo válidos, por ejemplo 00:01:30."
+msgstr "Usa tempi di capitolo validi, ad esempio 00:01:30."

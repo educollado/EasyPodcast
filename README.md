@@ -311,6 +311,7 @@ Y actualiza `schema.sql` con `PRAGMA user_version = 27`.
 ├── sitemap.xml                      # Sitemap estático
 ├── track.php                        # Seguimiento de descargas
 ├── transcript.php                   # Transcripciones WebVTT públicas
+├── chapters.php                     # Capítulos JSON Podcasting 2.0
 ├── admin.php                        # Login/logout admin
 ├── canonical_redirect.php           # Redirección canónica 301
 ├── SERVIDORES_WEB.md                # Configuración para Apache, Nginx, OpenResty y Caddy
@@ -351,6 +352,7 @@ Y actualiza `schema.sql` con `PRAGMA user_version = 27`.
 │   ├── episode_query.php            # Consultas de episodios
 │   ├── episode_seo.php               # SEO de episodios
 │   ├── transcript_service.php       # Validación y preparación de WebVTT
+│   ├── chapter_service.php          # Validación y JSON de capítulos interactivos
 │   ├── upload_service.php           # Subida de audio/imagen e ID3
 │   ├── id3_service.php              # Metadatos ID3 para MP3
 │   ├── seo_helpers.php              # Canonical, URLs, meta description

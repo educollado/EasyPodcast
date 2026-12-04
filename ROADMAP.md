@@ -7,7 +7,7 @@ Este documento conserva ideas pendientes de evaluación. No implica un compromis
 | Prioridad | Mejora | Objetivo | Estado |
 |---:|---|---|---|
 | 1 | Transcripciones Podcasting 2.0 | Mejorar accesibilidad, búsqueda y distribución | Implementada |
-| 2 | Capítulos interactivos | Facilitar la navegación dentro de episodios | Pendiente |
+| 2 | Capítulos interactivos | Facilitar la navegación dentro de episodios | Fase 1 implementada |
 | 3 | Publicación programada exacta | Publicar a la hora prevista aunque no haya visitas | Pendiente |
 | 4 | Enlaces de apoyo | Mostrar donaciones o membresías en web y RSS | Pendiente |
 | 5 | Diagnóstico del sistema | Detectar problemas de instalación y permisos | Pendiente |
@@ -25,10 +25,23 @@ Referencia: [especificación de transcripciones de Podcasting 2.0](https://githu
 
 ## 2. Capítulos interactivos
 
-- Incorporar un editor de capítulos con tiempo de inicio, título, enlace e imagen opcional.
-- Permitir saltar a un capítulo desde el reproductor público.
-- Generar el JSON compatible y enlazarlo mediante `<podcast:chapters>`.
-- Validar tiempos ordenados, URLs seguras y pertenencia de las imágenes al podcast.
+### Fase 1: versión funcional
+
+- Guardar capítulos estructurados por episodio mediante una migración segura.
+- Incorporar un editor sencillo para añadir y eliminar filas con tiempo de inicio y título.
+- Validar títulos obligatorios, tiempos ordenados, valores duplicados y duración del episodio.
+- Generar el JSON compatible mediante un endpoint público estable y enlazarlo en el RSS con `<podcast:chapters>` y el MIME `application/json+chapters`.
+- Mostrar una lista accesible en la página del episodio que permita saltar a cada punto del reproductor.
+- Incluir creación, consulta, actualización y eliminación en la API, además de su documentación.
+- Mantener aislamiento Multipodcast, borrado de caché, traducciones completas y pruebas de regresión.
+
+### Fase 2: experiencia avanzada
+
+- Añadir enlaces e imágenes opcionales a los capítulos, validando URLs seguras y pertenencia de los recursos locales al podcast.
+- Permitir reordenar visualmente los capítulos sin editar manualmente sus filas.
+- Resaltar automáticamente el capítulo activo mientras avanza la reproducción.
+- Mostrar miniaturas y enlaces en la lista pública sin perjudicar la accesibilidad.
+- Valorar la importación de capítulos existentes desde formatos compatibles.
 
 Referencia: [namespace oficial de Podcasting 2.0](https://github.com/Podcastindex-org/podcast-namespace/blob/main/README.md).
 

@@ -132,6 +132,7 @@ $baseUrl .= podcastBasePath(activePodcast($apiDocsPdo) ?? [], multipodcastEnable
             <tr><td>explicit</td><td></td><td>0 = <?= __('no') ?>, 1 = <?= __('sí') ?>, "" = <?= __('hereda del podcast') ?></td></tr>
             <tr><td>duration</td><td></td><td><?= __('Duración (HH:MM:SS)') ?></td></tr>
             <tr><td>author</td><td></td><td><?= __('Autor del episodio') ?></td></tr>
+            <tr><td>chapters</td><td></td><td><?= __('Capítulos interactivos') ?>: <code class="inline">startTime</code>, <code class="inline">title</code></td></tr>
           </table>
           <pre>curl -s -X POST \
   -H "Authorization: Bearer TOKEN" \
@@ -157,6 +158,18 @@ $baseUrl .= podcastBasePath(activePodcast($apiDocsPdo) ?? [], multipodcastEnable
   -H "Authorization: Bearer TOKEN" \
   "<?= esc($baseUrl) ?>/api/v1/episodes/5"</pre>
           <pre>{ "success": true, "data": { "deleted": true } }</pre>
+        </div>
+
+        <div class="endpoint-block">
+          <p><span class="method method-get">GET</span> <code class="inline">/api/v1/episodes/{id}/chapters</code> — <?= __('Listar capítulos interactivos') ?></p>
+          <p><span class="method method-post">POST</span> <code class="inline">/api/v1/episodes/{id}/chapters</code> — <?= __('Crear capítulo interactivo') ?></p>
+          <p><span class="method method-post">POST</span> <code class="inline">/api/v1/episodes/{id}/chapters/{chapterId}</code> — <?= __('Actualizar capítulo interactivo') ?></p>
+          <p><span class="method method-delete">DELETE</span> <code class="inline">/api/v1/episodes/{id}/chapters/{chapterId}</code> — <?= __('Borrar capítulo interactivo') ?></p>
+          <pre>curl -s -X POST \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"startTime":90,"title":"Entrevista"}' \
+  "<?= esc($baseUrl) ?>/api/v1/episodes/5/chapters"</pre>
         </div>
       </div>
 

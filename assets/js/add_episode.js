@@ -153,6 +153,80 @@
     syncStatusFields();
   }
 
+  function initChapterEditor() {
+    var fieldset = document.querySelector('.chapter-editor');
+    var rows = document.getElementById('chapter_rows');
+    var storage = document.getElementById('chapters_json');
+    var addButton = document.getElementById('add_chapter_row');
+    if (!fieldset || !rows || !storage || !addButton) {
+      return;
+    }
+
+    var removeLabel = fieldset.getAttribute('data-remove-label') || 'Eliminar';
+    var startLabel = fieldset.getAttribute('data-start-label') || 'Tiempo de inicio';
+    var titleLabel = fieldset.getAttribute('data-title-label') || 'Título';
+
+    // El servidor vuelve a validar el JSON; aquí solo mantenemos sincronizada
+    // la interfaz para que también funcione con filas añadidas dinámicamente.
+    function sync() {
+      var chapters = [];
+      rows.querySelectorAll('.chapter-editor-row').forEach(function (row) {
+        chapters.push({
+          startTime: row.querySelector('[data-chapter-start]').value.trim(),
+          title: row.querySelector('[data-chapter-title]').value.trim()
+        });
+      });
+      storage.value = JSON.stringify(chapters);
+    }
+
+    function addRow(chapter) {
+      var row = document.createElement('div');
+      row.className = 'chapter-editor-row';
+
+      var start = document.createElement('input');
+      start.type = 'text';
+      start.placeholder = '00:00:00';
+      start.setAttribute('aria-label', startLabel);
+      start.setAttribute('data-chapter-start', '');
+      start.value = chapter && chapter.startTime !== undefined ? String(chapter.startTime) : '';
+
+      var title = document.createElement('input');
+      title.type = 'text';
+      title.maxLength = 200;
+      title.setAttribute('aria-label', titleLabel);
+      title.setAttribute('data-chapter-title', '');
+      title.value = chapter && chapter.title ? String(chapter.title) : '';
+
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'small-btn chapter-remove';
+      remove.textContent = removeLabel;
+      remove.addEventListener('click', function () {
+        row.remove();
+        sync();
+      });
+
+      start.addEventListener('input', sync);
+      title.addEventListener('input', sync);
+      row.append(start, title, remove);
+      rows.appendChild(row);
+    }
+
+    var initial = [];
+    try {
+      initial = JSON.parse(storage.value || '[]');
+    } catch (error) {
+      initial = [];
+    }
+    if (Array.isArray(initial)) {
+      initial.forEach(addRow);
+    }
+    addButton.addEventListener('click', function () {
+      addRow(null);
+      sync();
+    });
+  }
+
   function initRecorder() {
     var details = document.getElementById('recorder-section');
     var btnRecord = document.getElementById('btn-record');
@@ -527,6 +601,7 @@
     initEditor();
     initAudioHelpers();
     initPublishDateToggle();
+    initChapterEditor();
     initRecorder();
   }
 

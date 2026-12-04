@@ -9,6 +9,7 @@ require_once __DIR__ . '/../feed_builder.php';
 require_once __DIR__ . '/sitemap_builder.php';
 require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/transcript_service.php';
+require_once __DIR__ . '/chapter_service.php';
 
 /**
  * Convierte bytes a MB para mostrarlos en el formulario sin perder precisión
@@ -138,6 +139,8 @@ function episodeFormDefaults(array $podcastDefaults): array
         'author'           => $podcastDefaults['author'] ?? '',
         'transcript_language' => $podcastDefaults['language'] ?? 'es-ES',
         'transcript_available' => '',
+        // El editor dinámico serializa únicamente tiempo y título en este campo.
+        'chapters_json' => '[]',
         'status'           => 'draft',
     ];
 }
@@ -194,7 +197,7 @@ function loadPodcastDefaults(PDO $pdo): array
  * @param array  $podcastDefaults
  * @param array  $files                $_FILES
  * @param bool   $rewriteAudioMetadata Reescritura manual de ID3 en edición
- * @return array{error: string, notice: string, form: array}
+ * @return array{error: string, notice: string, form: array, episode_id?: int}
  */
 function saveEpisode(
     PDO $pdo,
@@ -344,6 +347,14 @@ function saveEpisode(
 
     $form['duration'] = resolveEpisodeDuration((string) ($form['duration'] ?? ''), $form['audio_url']);
 
+    // Los capítulos se validan cuando ya conocemos la duración efectiva del audio,
+    // pero antes de modificar la base de datos.
+    try {
+        $validatedChapters = decodeEpisodeChapters((string) ($form['chapters_json'] ?? '[]'), $form['duration']);
+    } catch (RuntimeException $e) {
+        return ['error' => $e->getMessage(), 'notice' => '', 'form' => $form];
+    }
+
     // 5. Fallbacks de defaults del podcast.
     // Si el usuario dejó imagen o autor en blanco, heredamos los del podcast.
     if ($form['image_url'] === '' && ($podcastDefaults['image_url'] ?? '') !== '') {
@@ -450,7 +461,27 @@ function saveEpisode(
     if ($isEditing && $episodeId !== null) {
         $params[':id'] = $episodeId;
     }
-    $stmt->execute($params);
+    // Episodio y capítulos forman una sola unidad: si falla la tabla hija no se
+    // deja guardado un episodio con una lista parcial o desactualizada.
+    $ownsTransaction = !$pdo->inTransaction();
+    if ($ownsTransaction) {
+        $pdo->beginTransaction();
+    }
+    try {
+        $stmt->execute($params);
+        // En creación lastInsertId identifica el episodio recién insertado; en edición
+        // se conserva el ID recibido y siempre se filtra también por podcast.
+        $savedEpisodeId = ($isEditing && $episodeId !== null) ? $episodeId : (int) $pdo->lastInsertId();
+        replaceEpisodeChapters($pdo, $savedEpisodeId, $podcastId, $validatedChapters);
+        if ($ownsTransaction) {
+            $pdo->commit();
+        }
+    } catch (Throwable $e) {
+        if ($ownsTransaction && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
 
     // 10. Mensaje y reset del formulario al crear.
     $notice = ($isEditing && $episodeId !== null)
@@ -480,5 +511,5 @@ function saveEpisode(
         $notice .= ' (' . $id3Notice . ')';
     }
 
-    return ['error' => '', 'notice' => $notice, 'form' => $form];
+    return ['error' => '', 'notice' => $notice, 'form' => $form, 'episode_id' => $savedEpisodeId];
 }

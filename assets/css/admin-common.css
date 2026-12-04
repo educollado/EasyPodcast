@@ -300,6 +300,20 @@ select:focus {
   font-weight: 600;
 }
 
+.chapter-editor {
+  margin-inline: 0;
+  padding: .85rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.chapter-editor legend { padding: 0 .3rem; font-weight: 600; }
+.chapter-editor-rows { display: grid; gap: .5rem; margin-top: .65rem; }
+.chapter-editor-row { display: grid; grid-template-columns: minmax(8rem, .35fr) minmax(12rem, 1fr) auto; gap: .5rem; align-items: start; }
+.chapter-editor-row .small-btn { margin-top: 0; }
+@media (max-width: 640px) {
+  .chapter-editor-row { grid-template-columns: 1fr; }
+}
+
 .translated-file-control {
   position: relative;
   display: grid;

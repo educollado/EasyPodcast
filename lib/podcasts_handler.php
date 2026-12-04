@@ -391,7 +391,7 @@ function deletePodcastWithBackup(PDO $pdo, string $dbPath, string $projectRoot, 
             $pdo->prepare('UPDATE app_settings SET primary_podcast_id = :replacement WHERE id = 1')
                 ->execute([':replacement' => $replacementPodcastId]);
         }
-        foreach (['estadisticas', 'estadisticas_mensuales', 'estadisticas_anuales', 'api_tokens', 'social'] as $table) {
+        foreach (['estadisticas', 'estadisticas_mensuales', 'estadisticas_anuales', 'api_tokens', 'social', 'episode_chapters'] as $table) {
             $pdo->prepare('DELETE FROM ' . $table . ' WHERE podcast_id = :id')->execute([':id' => $podcastId]);
         }
         $pdo->prepare('DELETE FROM pages WHERE podcast_id = :id AND parent_id IS NOT NULL')->execute([':id' => $podcastId]);

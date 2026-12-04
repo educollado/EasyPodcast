@@ -71,6 +71,11 @@ function loadAddEpisodeData(string $dbPath): array
                 $editingEpisodeId = $requestedEpisodeId;
                 $isEditing = true;
                 foreach ($form as $key => $value) {
+                    if ($key === 'chapters_json') {
+                        $chapters = loadEpisodeChapters($pdo, $requestedEpisodeId, activePodcastId($pdo));
+                        $form[$key] = json_encode($chapters, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
+                        continue;
+                    }
                     if ($key === 'transcript_available') {
                         $form[$key] = !empty($episodeToEdit['transcript_vtt']) ? '1' : '';
                         continue;

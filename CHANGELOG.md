@@ -2,6 +2,7 @@
 
 ## Siguiente release
 
+- **Capítulos interactivos Podcasting 2.0**: incorpora editor por episodio, validación de tiempos y duración, navegación accesible en el reproductor, JSON público, etiqueta `<podcast:chapters>` en el RSS y API CRUD con aislamiento Multipodcast.
 - **Transcripciones Podcasting 2.0**: permite subir WebVTT por episodio, publicarlo mediante `<podcast:transcript>` en el RSS, leerlo de forma accesible en la web y encontrar episodios por el texto transcrito.
 - **Guía para servidores web**: documenta la instalación directa con Nginx/OpenResty, incluida la ruta de tracking del feed y las protecciones de archivos sensibles, y ofrece ejemplos para publicar la imagen Docker oficial detrás de Nginx o Caddy.
 

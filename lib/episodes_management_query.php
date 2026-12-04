@@ -94,6 +94,10 @@ function loadEpisodesManagementData(string $dbPath, int $requestedPage, int $req
                 $fetchStmt->execute([':id' => $deleteEpisodeId, ':podcast_id' => $podcastId]);
                 $episodeFiles = $fetchStmt->fetch() ?: [];
 
+                // Esta conexión histórica no activa foreign_keys; el borrado
+                // explícito evita dejar capítulos huérfanos en instalaciones antiguas.
+                $deleteChapters = $pdo->prepare('DELETE FROM episode_chapters WHERE episode_id = :id AND podcast_id = :podcast_id');
+                $deleteChapters->execute([':id' => $deleteEpisodeId, ':podcast_id' => $podcastId]);
                 $deleteStmt = $pdo->prepare('DELETE FROM episodes WHERE id = :id AND podcast_id = :podcast_id');
                 $deleteStmt->execute([':id' => $deleteEpisodeId, ':podcast_id' => $podcastId]);
 

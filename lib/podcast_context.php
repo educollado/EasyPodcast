@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 const RESERVED_PODCAST_SLUGS = [
     'admin', 'api', 'assets', 'audios', 'images', 'cache', 'locale', 'lib', 'tests', 'tools',
-    'feed', 'feed.xml', 'sitemap', 'sitemap.xml', 'robots', 'robots.txt', 'search', 'track', 'transcript',
+    'feed', 'feed.xml', 'sitemap', 'sitemap.xml', 'robots', 'robots.txt', 'search', 'track', 'transcript', 'chapters',
     'index', 'episode', 'page', 'podcast', 'podcasts', 'multipodcast', 'backups', 'update', 'stats', 'login',
     'import-feed', 'media-cleanup', 'pages', 'social', 'users', 'favicon.ico',
 ];

@@ -194,6 +194,32 @@ function runMigrations(string $dbPath): void
         $pdo->exec('PRAGMA user_version = 30');
         $version = 30;
     }
+
+    if ($version < 31) {
+        migration_v31($pdo);
+        $pdo->exec('PRAGMA user_version = 31');
+        $version = 31;
+    }
+}
+
+/** Migración v31: capítulos Podcasting 2.0 asociados a episodio y podcast. */
+function migration_v31(PDO $pdo): void
+{
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS episode_chapters (
+          id INTEGER PRIMARY KEY,
+          podcast_id INTEGER NOT NULL,
+          episode_id INTEGER NOT NULL,
+          start_time REAL NOT NULL CHECK(start_time >= 0),
+          title TEXT NOT NULL CHECK(length(trim(title)) > 0),
+          position INTEGER NOT NULL,
+          FOREIGN KEY(podcast_id) REFERENCES podcast(id) ON DELETE CASCADE,
+          FOREIGN KEY(episode_id) REFERENCES episodes(id) ON DELETE CASCADE,
+          UNIQUE(episode_id, start_time),
+          UNIQUE(episode_id, position)
+        )'
+    );
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_episode_chapters_episode ON episode_chapters(podcast_id, episode_id, position)');
 }
 
 /** Migración v30: transcripciones WebVTT de Podcasting 2.0. */

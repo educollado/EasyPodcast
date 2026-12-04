@@ -48,6 +48,7 @@ server {
     location ~ ^/search/?$   { rewrite ^ /search.php last; }
     location ~ ^/track/?$    { rewrite ^ /track.php last; }
     location ~ ^/transcript/?$ { rewrite ^ /transcript.php last; }
+    location ~ ^/chapters/?$ { rewrite ^ /chapters.php last; }
 
     location / {
         try_files $uri $uri/ @easypodcast;

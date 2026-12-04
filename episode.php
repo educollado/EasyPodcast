@@ -16,6 +16,7 @@ require_once __DIR__ . '/lib/episode_query.php';
 require_once __DIR__ . '/lib/episode_seo.php';
 require_once __DIR__ . '/lib/social_handler.php';
 require_once __DIR__ . '/lib/transcript_service.php';
+require_once __DIR__ . '/lib/chapter_service.php';
 
 $dbPath = getenv('PODCAST_DB_PATH') ?: __DIR__ . '/podcast.sqlite';
 enforceCanonicalHostFromPodcastLink($dbPath);
@@ -54,6 +55,9 @@ if ($httpStatus === 404) {
 }
 
 $isDraft = $episode !== null && ($episode['status'] ?? '') === 'draft';
+$interactiveChapters = $episode !== null
+    ? loadEpisodeChapters($episodeContextPdo, (int) $episode['id'], (int) ($episode['podcast_id'] ?? 0))
+    : [];
 
 if ($httpStatus !== 200) {
     http_response_code($httpStatus);
@@ -126,7 +130,7 @@ if ($error !== '') {
             <h1><?= esc(($episode['title'] ?? '') !== '' ? (string) $episode['title'] : __('Sin título')) ?></h1>
             <p class="meta"><?= esc(formatPublishedDate((string) ($episode['pub_date'] ?? ''))) ?></p>
             <?php if (!empty($episode['audio_url'])): ?>
-              <audio class="player" controls preload="none" src="<?= esc((string) $episode['audio_url']) ?>" data-episode-id="<?= (int) ($episode['id'] ?? 0) ?>" data-track-url="<?= esc($episodeBasePath . '/track') ?>">
+              <audio id="episode-player" class="player" controls preload="none" src="<?= esc((string) $episode['audio_url']) ?>" data-episode-id="<?= (int) ($episode['id'] ?? 0) ?>" data-track-url="<?= esc($episodeBasePath . '/track') ?>">
                 <?= __('Tu navegador no soporta audio HTML5.') ?>
               </audio>
               <?php // Metadatos de audio: enlace de descarga con duración y tamaño entre paréntesis. ?>
@@ -142,6 +146,21 @@ if ($error !== '') {
               <p class="audio-meta">
                 <a class="download" href="<?= esc($episodeBasePath) ?>/track?episode_id=<?= (int)($episode['id'] ?? 0) ?>&amp;action=download" download><?= __('Descargar') ?></a><?= esc($metaParens) ?>
               </p>
+            <?php endif; ?>
+            <?php if ($interactiveChapters !== []): ?>
+              <section class="interactive-chapters" aria-labelledby="interactive-chapters-title">
+                <h2 id="interactive-chapters-title"><?= __('Capítulos interactivos') ?></h2>
+                <ol>
+                  <?php foreach ($interactiveChapters as $chapter): ?>
+                    <li>
+                      <button type="button" data-chapter-time="<?= esc((string) $chapter['startTime']) ?>">
+                        <span class="chapter-time"><?= esc(formatChapterStartTime((float) $chapter['startTime'])) ?></span>
+                        <span><?= esc((string) $chapter['title']) ?></span>
+                      </button>
+                    </li>
+                  <?php endforeach; ?>
+                </ol>
+              </section>
             <?php endif; ?>
             <?php if (!empty($episode['content'])): ?>
               <div class="desc"><?= sanitizeRichHtml((string) $episode['content']) ?></div>
@@ -160,6 +179,7 @@ if ($error !== '') {
     </main>
     <?php require __DIR__ . '/footer.php'; ?>
   </div>
+  <script src="/assets/js/episode_chapters.js" defer></script>
 </body>
 </html>
 <?php

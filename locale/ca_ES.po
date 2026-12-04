@@ -2683,3 +2683,44 @@ msgstr "Llegeix la transcripció"
 
 msgid "Descargar WebVTT"
 msgstr "Baixa el WebVTT"
+msgid "Capítulos interactivos"
+msgstr "Capítols interactius"
+
+msgid "Añadir capítulo interactivo"
+msgstr "Afegeix un capítol interactiu"
+
+msgid "Tiempo de inicio"
+msgstr "Temps d'inici"
+
+msgid "Título del capítulo interactivo"
+msgstr "Títol del capítol interactiu"
+
+msgid "Añade tiempos en formato HH:MM:SS y títulos. Deben estar ordenados y dentro de la duración del episodio."
+msgstr "Afegeix temps en format HH:MM:SS i títols. Han d'estar ordenats i dins de la durada de l'episodi."
+
+msgid "Cada capítulo interactivo debe tener un título."
+msgstr "Cada capítol interactiu ha de tenir un títol."
+
+msgid "Los tiempos de capítulos deben estar ordenados y no pueden repetirse."
+msgstr "Els temps dels capítols han d'estar ordenats i no es poden repetir."
+
+msgid "El inicio de un capítulo no puede alcanzar ni superar la duración del episodio."
+msgstr "L'inici d'un capítol no pot igualar ni superar la durada de l'episodi."
+
+msgid "Listar capítulos interactivos"
+msgstr "Llista els capítols interactius"
+
+msgid "Crear capítulo interactivo"
+msgstr "Crea un capítol interactiu"
+
+msgid "Actualizar capítulo interactivo"
+msgstr "Actualitza el capítol interactiu"
+
+msgid "Borrar capítulo interactivo"
+msgstr "Esborra el capítol interactiu"
+
+msgid "Los capítulos interactivos no tienen un formato válido."
+msgstr "Els capítols interactius no tenen un format vàlid."
+
+msgid "Usa tiempos de capítulo válidos, por ejemplo 00:01:30."
+msgstr "Fes servir temps de capítol vàlids, per exemple 00:01:30."

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/lib/api_helpers.php';
 require_once dirname(__DIR__) . '/lib/api_episode_handler.php';
+require_once dirname(__DIR__) . '/lib/api_chapter_handler.php';
 require_once dirname(__DIR__) . '/lib/api_podcast_handler.php';
 require_once dirname(__DIR__) . '/lib/api_pages_handler.php';
 require_once dirname(__DIR__) . '/lib/api_social_handler.php';
@@ -80,6 +81,8 @@ $method   = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 $resource = $parts[0] ?? '';
 $subpath  = $parts[1] ?? '';        // id numérico o sub-ruta (p.ej. 'clear')
 $id       = ($subpath !== '' && ctype_digit($subpath)) ? (int) $subpath : null;
+$nestedResource = $parts[2] ?? '';
+$nestedId = isset($parts[3]) && ctype_digit($parts[3]) ? (int) $parts[3] : null;
 
 // Cuerpo de la petición (JSON o form-data).
 $body = apiParseBody();
@@ -98,7 +101,14 @@ switch ($resource) {
         require_once dirname(__DIR__) . '/lib/episode_save_handler.php';
         $podcastDefaults = loadPodcastDefaults($pdo);
 
-        if ($method === 'GET'    && $id === null) { apiListEpisodes($pdo, $_GET); }
+        if ($id !== null && $nestedResource === 'chapters') {
+            if ($method === 'GET' && $nestedId === null) { apiListChapters($pdo, $id); }
+            elseif ($method === 'POST' && $nestedId === null) { apiCreateChapter($pdo, $id, $body); }
+            elseif ($method === 'POST' && $nestedId !== null) { apiUpdateChapter($pdo, $id, $nestedId, $body); }
+            elseif ($method === 'DELETE' && $nestedId !== null) { apiDeleteChapter($pdo, $id, $nestedId); }
+            else { apiError('Método no permitido.', 405); }
+        }
+        elseif ($method === 'GET'    && $id === null) { apiListEpisodes($pdo, $_GET); }
         elseif ($method === 'GET'    && $id !== null) { apiGetEpisode($pdo, $id); }
         elseif ($method === 'POST'   && $id === null) { apiCreateEpisode($pdo, $body, $_FILES, $podcastDefaults); }
         elseif ($method === 'POST'   && $id !== null) { apiUpdateEpisode($pdo, $id, $body, $_FILES, $podcastDefaults); }

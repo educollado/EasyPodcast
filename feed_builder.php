@@ -7,6 +7,7 @@ require_once __DIR__ . '/lib/episode_helpers.php';
 require_once __DIR__ . '/lib/podcast_context.php';
 require_once __DIR__ . '/lib/public_episode_helpers.php';
 require_once __DIR__ . '/lib/transcript_service.php';
+require_once __DIR__ . '/lib/chapter_service.php';
 
 // Generador RSS compartido usado por:
 // - feed.php para salida dinámica
@@ -396,6 +397,15 @@ function buildPodcastFeedXml(PDO $pdo, string $selfHref): string
             if (!empty($episode['transcript_language'])) {
                 $xml->writeAttribute('language', (string) $episode['transcript_language']);
             }
+            $xml->endElement();
+        }
+
+        // El fichero JSON permanece editable sin alterar el audio ni engordar el RSS.
+        $episodeChapters = loadEpisodeChapters($pdo, (int) $episode['id'], $podcastId);
+        if ($episodeChapters !== []) {
+            $xml->startElement('podcast:chapters');
+            $xml->writeAttribute('url', buildChaptersUrl(resolveBaseUrl($pdo), (int) $episode['id']));
+            $xml->writeAttribute('type', 'application/json+chapters');
             $xml->endElement();
         }
 

@@ -3175,3 +3175,44 @@ msgstr "阅读文字稿"
 
 msgid "Descargar WebVTT"
 msgstr "下载 WebVTT"
+msgid "Capítulos interactivos"
+msgstr "交互式章节"
+
+msgid "Añadir capítulo interactivo"
+msgstr "添加交互式章节"
+
+msgid "Tiempo de inicio"
+msgstr "开始时间"
+
+msgid "Título del capítulo interactivo"
+msgstr "交互式章节标题"
+
+msgid "Añade tiempos en formato HH:MM:SS y títulos. Deben estar ordenados y dentro de la duración del episodio."
+msgstr "添加 HH:MM:SS 格式的时间和标题。时间必须按顺序排列且在单集时长内。"
+
+msgid "Cada capítulo interactivo debe tener un título."
+msgstr "每个交互式章节都必须有标题。"
+
+msgid "Los tiempos de capítulos deben estar ordenados y no pueden repetirse."
+msgstr "章节时间必须按顺序排列且不能重复。"
+
+msgid "El inicio de un capítulo no puede alcanzar ni superar la duración del episodio."
+msgstr "章节开始时间不能等于或超过单集时长。"
+
+msgid "Listar capítulos interactivos"
+msgstr "列出交互式章节"
+
+msgid "Crear capítulo interactivo"
+msgstr "创建交互式章节"
+
+msgid "Actualizar capítulo interactivo"
+msgstr "更新交互式章节"
+
+msgid "Borrar capítulo interactivo"
+msgstr "删除交互式章节"
+
+msgid "Los capítulos interactivos no tienen un formato válido."
+msgstr "交互式章节格式无效。"
+
+msgid "Usa tiempos de capítulo válidos, por ejemplo 00:01:30."
+msgstr "请使用有效的章节时间，例如 00:01:30。"

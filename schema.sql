@@ -83,6 +83,22 @@ ON episodes(podcast_id, status, pub_date);
 -- Permite resolución O(log n) de URLs por link guardado (/YYYY/MM/slug).
 CREATE INDEX IF NOT EXISTS idx_episodes_link ON episodes(podcast_id, link);
 
+-- Capítulos interactivos Podcasting 2.0 de cada episodio.
+CREATE TABLE IF NOT EXISTS episode_chapters (
+  id INTEGER PRIMARY KEY,
+  podcast_id INTEGER NOT NULL,
+  episode_id INTEGER NOT NULL,
+  start_time REAL NOT NULL CHECK(start_time >= 0),
+  title TEXT NOT NULL CHECK(length(trim(title)) > 0),
+  position INTEGER NOT NULL,
+  FOREIGN KEY(podcast_id) REFERENCES podcast(id) ON DELETE CASCADE,
+  FOREIGN KEY(episode_id) REFERENCES episodes(id) ON DELETE CASCADE,
+  UNIQUE(episode_id, start_time),
+  UNIQUE(episode_id, position)
+);
+CREATE INDEX IF NOT EXISTS idx_episode_chapters_episode
+ON episode_chapters(podcast_id, episode_id, position);
+
 -- social: enlaces a redes sociales del autor (fila única).
 CREATE TABLE IF NOT EXISTS social (
   id INTEGER PRIMARY KEY,
@@ -236,4 +252,4 @@ END;
 
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
-PRAGMA user_version = 30;
+PRAGMA user_version = 31;

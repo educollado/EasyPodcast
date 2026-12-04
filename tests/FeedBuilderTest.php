@@ -23,6 +23,26 @@ test('buildTranscriptUrl: mantiene la transcripción en la raíz si la base cont
     );
 });
 
+test('buildChaptersUrl mantiene los capítulos en la raíz si la base contiene un slug', function () {
+    assert_eq('https://example.com/chapters?episode_id=7', buildChaptersUrl('https://example.com/mi-podcast', 7));
+});
+
+test('buildPodcastFeedXml publica podcast:chapters con el MIME oficial', function () {
+    if (!in_array('sqlite', PDO::getAvailableDrivers(), true) || !class_exists('XMLWriter')) {
+        return;
+    }
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->exec((string) file_get_contents(__DIR__ . '/../schema.sql'));
+    $pdo->exec("INSERT INTO podcast (id, title, description, link) VALUES (1, 'Canal', 'Descripción', 'https://example.com')");
+    $pdo->exec("INSERT INTO episodes (id, podcast_id, guid, title, content, pub_date, audio_url, audio_mime_type, audio_size_bytes, duration, status) VALUES (7, 1, 'g-7', 'Episodio', 'Texto', '2026-01-01 10:00:00', 'https://example.com/audio.mp3', 'audio/mpeg', 100, '00:02:00', 'published')");
+    $pdo->exec("INSERT INTO episode_chapters (podcast_id, episode_id, start_time, title, position) VALUES (1, 7, 0, 'Inicio', 0)");
+    activatePodcastContext(['id' => 1, 'link' => 'https://example.com', 'slug' => ''], false);
+
+    $xml = buildPodcastFeedXml($pdo, 'https://example.com/feed.xml');
+    assert_contains('<podcast:chapters url="https://example.com/chapters?episode_id=7" type="application/json+chapters"/>', $xml);
+});
+
 test('applicationHomeUrlFromBaseUrl: elimina el directorio del podcast', function () {
     assert_eq(
         'https://podcasts.example:8443',

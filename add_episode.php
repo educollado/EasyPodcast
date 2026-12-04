@@ -228,6 +228,14 @@ extract($data);  // form, isEditing, editingEpisodeId, error, notice
           </label>
         </div>
 
+        <fieldset class="chapter-editor grid-section" data-remove-label="<?= esc(__('Eliminar')) ?>" data-start-label="<?= esc(__('Tiempo de inicio')) ?>" data-title-label="<?= esc(__('Título del capítulo interactivo')) ?>">
+          <legend><?= __('Capítulos interactivos') ?></legend>
+          <p class="help"><?= __('Añade tiempos en formato HH:MM:SS y títulos. Deben estar ordenados y dentro de la duración del episodio.') ?></p>
+          <input id="chapters_json" type="hidden" name="chapters_json" value="<?= esc((string) ($form['chapters_json'] ?? '[]')) ?>">
+          <div id="chapter_rows" class="chapter-editor-rows"></div>
+          <button id="add_chapter_row" class="small-btn" type="button"><?= __('Añadir capítulo interactivo') ?></button>
+        </fieldset>
+
         <div class="actions">
           <?php if ($isEditing): ?>
             <a class="btn" href="<?= esc(resolveEpisodeHref($form['link'], '', $form['title'])) ?>" target="_blank"><?= __('Vista previa') ?></a>

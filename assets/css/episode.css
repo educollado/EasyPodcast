@@ -131,6 +131,17 @@
   white-space: normal;
 }
 
+.interactive-chapters { margin-top: 1.25rem; }
+.interactive-chapters h2 { font-size: 1.15rem; margin-bottom: .55rem; }
+.interactive-chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.interactive-chapters button {
+  width: 100%; display: flex; gap: .75rem; align-items: baseline; text-align: left;
+  border: 1px solid var(--border); border-radius: 8px; padding: .55rem .7rem;
+  color: var(--text); background: transparent; font: inherit; cursor: pointer;
+}
+.interactive-chapters button:hover, .interactive-chapters button:focus-visible { border-color: var(--accent); color: var(--accent); }
+.chapter-time { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-family: monospace; }
+
 /* =========================================================
    Audio
    ========================================================= */
