@@ -1,6 +1,6 @@
 # Changelog
 
-## Siguiente release
+## 2.2.0
 
 - **Capítulos interactivos Podcasting 2.0**: incorpora editor por episodio, validación de tiempos y duración, navegación accesible en el reproductor, JSON público, etiqueta `<podcast:chapters>` en el RSS y API CRUD con aislamiento Multipodcast.
 - **Capítulos enriquecidos**: añade enlaces e imágenes seguras, reordenación accesible, resaltado del capítulo activo, miniaturas públicas e importación de ficheros JSON Chapters compatibles.
