@@ -40,6 +40,35 @@ test('validateMediaZipEntry detecta ratios de compresión peligrosos', function 
     assert_contains('compresión potencialmente peligrosa', $error);
 });
 
+test('importZipIntoMedia extrae un ZIP multimedia válido dentro de su directorio', function () {
+    if (!class_exists('ZipArchive')) {
+        return;
+    }
+
+    $root = sys_get_temp_dir() . '/ep_zip_import_' . bin2hex(random_bytes(6));
+    $zipPath = $root . '.zip';
+    mkdir($root, 0700, true);
+    $jpeg = base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABAf/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxB//9k=', true);
+    assert_true(is_string($jpeg));
+
+    try {
+        $zip = new ZipArchive();
+        assert_eq(true, $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE));
+        assert_true($zip->addFromString('images/cover.jpg', $jpeg));
+        assert_true($zip->close());
+
+        $result = importZipIntoMedia($zipPath, $root);
+        assert_eq(1, $result['written']);
+        assert_true(is_file($root . '/images/cover.jpg'));
+        assert_eq($jpeg, file_get_contents($root . '/images/cover.jpg'));
+    } finally {
+        if (is_file($root . '/images/cover.jpg')) { @unlink($root . '/images/cover.jpg'); }
+        if (is_dir($root . '/images')) { @rmdir($root . '/images'); }
+        @unlink($zipPath);
+        @rmdir($root);
+    }
+});
+
 test('createDatabaseSnapshot crea una copia integra incluso con transacciones en WAL', function () {
     if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
         return;

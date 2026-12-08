@@ -19,6 +19,9 @@ jobs:
         shell: bash
         run: php tools/validate_release.php "${GITHUB_REF_NAME#v}"
 
+      - name: Ejecutar tests con todos los diagnósticos PHP
+        run: php -d error_reporting=-1 -d display_errors=1 -d display_startup_errors=1 -d log_errors=0 tests/run.php
+
       - name: Construir paquete verificable
         shell: bash
         run: |

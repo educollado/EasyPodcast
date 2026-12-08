@@ -31,6 +31,42 @@ jobs:
         shell: bash
         run: php tools/validate_release.php "${GITHUB_REF_NAME#v}"
 
+      - name: Construir y verificar la imagen antes de publicarla
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --tag easypodcast-release-test .
+          docker run --rm \
+            --entrypoint php \
+            easypodcast-release-test \
+            -r '$required = ["zip", "exif", "gd", "pdo_sqlite", "curl", "simplexml"]; foreach ($required as $name) { if (!extension_loaded($name)) { fwrite(STDERR, "Falta extensión PHP: {$name}\n"); exit(1); } } if (!function_exists("imagewebp")) { fwrite(STDERR, "GD no soporta WebP\n"); exit(1); }'
+          docker run --rm \
+            --entrypoint php \
+            --workdir /workspace \
+            --volume "${{ github.workspace }}:/workspace:ro" \
+            easypodcast-release-test \
+            -d error_reporting=-1 \
+            -d display_errors=1 \
+            -d display_startup_errors=1 \
+            -d log_errors=0 \
+            tests/run.php
+          container=easypodcast-release-health
+          trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
+          docker run --detach --rm --name "$container" --env DISABLE_HTTPS_REDIRECT=true easypodcast-release-test
+          for _ in {1..60}; do
+            status="$(docker inspect --format='{{.State.Health.Status}}' "$container")"
+            if [ "$status" = "healthy" ]; then
+              exit 0
+            fi
+            if [ "$status" = "unhealthy" ]; then
+              docker logs "$container"
+              exit 1
+            fi
+            sleep 1
+          done
+          docker logs "$container"
+          exit 1
+
       - name: Configurar QEMU
         uses: docker/setup-qemu-action@v4
 

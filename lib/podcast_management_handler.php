@@ -57,7 +57,7 @@ function createPngBlobForIco(string $sourcePath, int $size): ?string
 
     $dst = imagecreatetruecolor($size, $size);
     if ($dst === false) {
-        imagedestroy($src);
+        unset($src);
         return null;
     }
 
@@ -74,8 +74,7 @@ function createPngBlobForIco(string $sourcePath, int $size): ?string
     imagepng($dst, null, 9);
     $pngData = ob_get_clean();
 
-    imagedestroy($src);
-    imagedestroy($dst);
+    unset($src, $dst);
 
     if (!is_string($pngData) || $pngData === '') {
         return null;

@@ -10,14 +10,21 @@ RUN a2enmod rewrite headers setenvif
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpng-dev \
         libjpeg-dev \
+        libwebp-dev \
         libsqlite3-dev \
+        libzip-dev \
         pkg-config \
     && rm -rf /var/lib/apt/lists/* \
-    && docker-php-ext-configure gd --with-jpeg \
-    && docker-php-ext-install pdo pdo_sqlite gd
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install pdo_sqlite gd zip exif
+
+# La aplicación y el entrypoint deben abrir siempre la misma base persistente,
+# incluso cuando la imagen se ejecuta directamente sin docker-compose.yml.
+ENV PODCAST_DB_PATH=/var/www/html/data/podcast.sqlite
 
 # Límites de subida para audios (hasta 128 MiB)
 COPY docker/php-uploads.ini $PHP_INI_DIR/conf.d/uploads.ini
+COPY docker/php-production.ini $PHP_INI_DIR/conf.d/production.ini
 
 # Configuración del VirtualHost
 COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf

@@ -72,7 +72,7 @@ function normalizeUploadedJpegOrientation(string $imagePath): bool
 
     if ($transform['angle'] !== 0) {
         $rotated = @imagerotate($image, $transform['angle'], 0);
-        imagedestroy($image);
+        unset($image);
         if ($rotated === false) {
             return false;
         }
@@ -82,7 +82,7 @@ function normalizeUploadedJpegOrientation(string $imagePath): bool
     if ($transform['flip'] !== null) {
         $flipMode = $transform['flip'] === 'horizontal' ? IMG_FLIP_HORIZONTAL : IMG_FLIP_VERTICAL;
         if (!@imageflip($image, $flipMode)) {
-            imagedestroy($image);
+            unset($image);
             return false;
         }
     }
@@ -90,12 +90,14 @@ function normalizeUploadedJpegOrientation(string $imagePath): bool
     try {
         $temporaryPath = $imagePath . '.orientation-' . bin2hex(random_bytes(4)) . '.tmp';
     } catch (Throwable) {
-        imagedestroy($image);
+        unset($image);
         return false;
     }
 
     $written = @imagejpeg($image, $temporaryPath, 90);
-    imagedestroy($image);
+    // Los objetos GD se liberan al perder su última referencia; imagedestroy()
+    // está obsoleta desde PHP 8.5 porque ya no realiza trabajo adicional.
+    unset($image);
 
     if (!$written || !@rename($temporaryPath, $imagePath)) {
         if (is_file($temporaryPath)) {
@@ -195,7 +197,7 @@ function optimizeUploadedHeroImage(string $sourcePath): string
     $crop = calculateHeroImageCrop($sourceWidth, $sourceHeight);
     $targetImage = @imagecreatetruecolor($crop['target_width'], $crop['target_height']);
     if ($targetImage === false) {
-        imagedestroy($sourceImage);
+        unset($sourceImage);
         return $sourcePath;
     }
 
@@ -213,17 +215,17 @@ function optimizeUploadedHeroImage(string $sourcePath): string
         $crop['source_width'],
         $crop['source_height']
     );
-    imagedestroy($sourceImage);
+    unset($sourceImage);
 
     if (!$resampled) {
-        imagedestroy($targetImage);
+        unset($targetImage);
         return $sourcePath;
     }
 
     try {
         $randomSuffix = bin2hex(random_bytes(4));
     } catch (Throwable) {
-        imagedestroy($targetImage);
+        unset($targetImage);
         return $sourcePath;
     }
 
@@ -241,7 +243,7 @@ function optimizeUploadedHeroImage(string $sourcePath): string
         $extension = 'jpg';
         $written = @imagejpeg($targetImage, $temporaryPath, 82);
     }
-    imagedestroy($targetImage);
+    unset($targetImage);
 
     if (!$written) {
         @unlink($temporaryPath);

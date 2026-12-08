@@ -783,7 +783,7 @@ function ensureSquareImageVariant(string $sourceUrl, int $size): string
 
     $dst = imagecreatetruecolor($size, $size);
     if ($dst === false) {
-        imagedestroy($src);
+        unset($src);
         return $raw;
     }
 
@@ -793,8 +793,7 @@ function ensureSquareImageVariant(string $sourceUrl, int $size): string
     imagefilledrectangle($dst, 0, 0, $size, $size, $transparent);
 
     if (!imagecopyresampled($dst, $src, 0, 0, $srcX, $srcY, $size, $size, $crop, $crop)) {
-        imagedestroy($dst);
-        imagedestroy($src);
+        unset($dst, $src);
         return $raw;
     }
 
@@ -807,8 +806,7 @@ function ensureSquareImageVariant(string $sourceUrl, int $size): string
     }
     $targetDir = $targetFile !== '' ? dirname($targetFile) : '';
     if ($targetFile === '' || $targetDir === '' || (!is_dir($targetDir) && !mkdir($targetDir, 0755, true) && !is_dir($targetDir))) {
-        imagedestroy($dst);
-        imagedestroy($src);
+        unset($dst, $src);
         return $raw;
     }
 
@@ -824,8 +822,7 @@ function ensureSquareImageVariant(string $sourceUrl, int $size): string
         $written = @imagewebp($dst, $targetFile, 90);
     }
 
-    imagedestroy($dst);
-    imagedestroy($src);
+    unset($dst, $src);
 
     if (!$written || !is_file($targetFile)) {
         return $raw;

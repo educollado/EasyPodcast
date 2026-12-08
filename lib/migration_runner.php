@@ -15,6 +15,21 @@ function runMigrations(string $dbPath): void
 
     $version = (int) $pdo->query('PRAGMA user_version')->fetchColumn();
 
+    // PDO crea un fichero SQLite vacío al abrir una ruta inexistente. Inicializar
+    // ese caso con el esquema vigente evita ejecutar ALTER TABLE sobre tablas que
+    // aún no existen, sin confundirlo con una base antigua o parcialmente dañada.
+    $tableCount = (int) $pdo
+        ->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        ->fetchColumn();
+    if ($version === 0 && $tableCount === 0) {
+        $schema = file_get_contents(dirname(__DIR__) . '/schema.sql');
+        if ($schema === false || trim($schema) === '') {
+            throw new RuntimeException('schema.sql');
+        }
+        $pdo->exec($schema);
+        return;
+    }
+
     if ($version < 1) {
         migration_v1($pdo);
         $pdo->exec('PRAGMA user_version = 1');

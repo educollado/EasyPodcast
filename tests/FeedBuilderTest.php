@@ -95,3 +95,54 @@ test('writeItunesKeywords: emite la etiqueta itunes:keywords solo con valores', 
 
     assert_eq('<itunes:keywords>MotoGP, Moto2</itunes:keywords>', $xml->outputMemory());
 });
+
+test('buildPodcastFeedXml respeta límite cero, límite positivo y excluye borradores', function () {
+    if (!in_array('sqlite', PDO::getAvailableDrivers(), true) || !class_exists('XMLWriter')) {
+        return;
+    }
+
+    $hadActivePodcast = array_key_exists('_active_podcast', $GLOBALS);
+    $previousActivePodcast = $GLOBALS['_active_podcast'] ?? null;
+    $hadMultipodcastState = array_key_exists('_multipodcast_enabled', $GLOBALS);
+    $previousMultipodcastState = $GLOBALS['_multipodcast_enabled'] ?? null;
+
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->exec((string) file_get_contents(__DIR__ . '/../schema.sql'));
+    $pdo->exec("INSERT INTO podcast (id, title, description, link, rss_item_limit) VALUES (1, 'Canal', 'Descripción', 'https://example.com', 0)");
+    $insert = $pdo->prepare("INSERT INTO episodes (id, podcast_id, guid, title, content, pub_date, audio_url, audio_mime_type, audio_size_bytes, status) VALUES (:id, 1, :guid, :title, 'Texto', :date, :audio, 'audio/mpeg', 100, :status)");
+    foreach ([
+        [1, 'g-1', 'Publicado antiguo', '2026-01-01 10:00:00', 'https://example.com/1.mp3', 'published'],
+        [2, 'g-2', 'Publicado nuevo', '2026-02-01 10:00:00', 'https://example.com/2.mp3', 'published'],
+        [3, 'g-3', 'Borrador', '2026-03-01 10:00:00', 'https://example.com/3.mp3', 'draft'],
+    ] as [$id, $guid, $title, $date, $audio, $status]) {
+        $insert->execute(compact('id', 'guid', 'title', 'date', 'audio', 'status'));
+    }
+
+    try {
+        $podcast = $pdo->query('SELECT * FROM podcast WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
+        activatePodcastContext(is_array($podcast) ? $podcast : null, false);
+        $unlimitedXml = buildPodcastFeedXml($pdo, 'https://example.com/feed.xml');
+        assert_eq(2, substr_count($unlimitedXml, '<item>'));
+        assert_true(!str_contains($unlimitedXml, 'Borrador'));
+
+        $pdo->exec('UPDATE podcast SET rss_item_limit = 1 WHERE id = 1');
+        $podcast = $pdo->query('SELECT * FROM podcast WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
+        activatePodcastContext(is_array($podcast) ? $podcast : null, false);
+        $limitedXml = buildPodcastFeedXml($pdo, 'https://example.com/feed.xml');
+        assert_eq(1, substr_count($limitedXml, '<item>'));
+        assert_contains('Publicado nuevo', $limitedXml);
+        assert_true(!str_contains($limitedXml, 'Publicado antiguo'));
+    } finally {
+        if ($hadActivePodcast) {
+            $GLOBALS['_active_podcast'] = $previousActivePodcast;
+        } else {
+            unset($GLOBALS['_active_podcast']);
+        }
+        if ($hadMultipodcastState) {
+            $GLOBALS['_multipodcast_enabled'] = $previousMultipodcastState;
+        } else {
+            unset($GLOBALS['_multipodcast_enabled']);
+        }
+    }
+});

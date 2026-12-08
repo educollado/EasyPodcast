@@ -175,3 +175,24 @@ test('checksumMatchesArchiveUrl exige mismo directorio y nombre asociado', funct
         'https://github.com/otro/proyecto/releases/download/v1.2.3/EasyPodcast-1.2.3.tar.gz.sha256'
     ));
 });
+
+test('_epCopyDir detiene una actualización si no puede copiar un fichero', function () {
+    $root = sys_get_temp_dir() . '/ep-copy-test-' . bin2hex(random_bytes(5));
+    $source = $root . '/source';
+    $destination = $root . '/destination';
+    mkdir($source, 0700, true);
+    mkdir($destination . '/conflict.txt', 0700, true);
+    file_put_contents($source . '/conflict.txt', 'contenido');
+
+    try {
+        $thrown = false;
+        try {
+            _epCopyDir($source, $destination);
+        } catch (RuntimeException $e) {
+            $thrown = str_starts_with($e->getMessage(), 'copy: ');
+        }
+        assert_true($thrown, 'La copia fallida debe abortar la actualización.');
+    } finally {
+        _epDeleteRecursive($root);
+    }
+});

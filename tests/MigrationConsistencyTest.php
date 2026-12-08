@@ -59,3 +59,24 @@ test('no hay bloques if ($version < N) duplicados en el runner', function () use
         "Versiones duplicadas en los bloques del runner: " . implode(', ', $versions)
     );
 });
+
+test('runMigrations inicializa una base SQLite completamente vacía', function () {
+    if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+        return;
+    }
+
+    require_once __DIR__ . '/../lib/migration_runner.php';
+    $dbPath = tempnam(sys_get_temp_dir(), 'ep-empty-migration-');
+    assert_true(is_string($dbPath));
+
+    try {
+        runMigrations($dbPath);
+        $pdo = new PDO('sqlite:' . $dbPath);
+        assert_eq(32, (int) $pdo->query('PRAGMA user_version')->fetchColumn());
+        assert_eq(1, (int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'podcast'")->fetchColumn());
+        assert_eq('ok', $pdo->query('PRAGMA integrity_check')->fetchColumn());
+    } finally {
+        unset($pdo);
+        @unlink($dbPath);
+    }
+});

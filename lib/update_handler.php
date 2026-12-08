@@ -384,10 +384,16 @@ function _epCopyDir(string $src, string $dst): void
         $s = $src . DIRECTORY_SEPARATOR . $item;
         $d = $dst . DIRECTORY_SEPARATOR . $item;
         if (is_dir($s)) {
-            @mkdir($d, 0755, true);
+            if (!is_dir($d) && !@mkdir($d, 0755, true) && !is_dir($d)) {
+                throw new RuntimeException('mkdir: ' . $d);
+            }
             _epCopyDir($s, $d);
         } else {
-            copy($s, $d);
+            // PHP 8.6 también devuelve false si el vaciado o cierre del destino
+            // falla; propagarlo evita declarar completa una actualización parcial.
+            if (!@copy($s, $d)) {
+                throw new RuntimeException('copy: ' . $d);
+            }
         }
     }
 }

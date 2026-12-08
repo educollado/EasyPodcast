@@ -1,5 +1,12 @@
 # Changelog
 
+## Siguiente release
+
+- **Imagen Docker completa y segura**: unifica la ruta persistente de SQLite, incorpora ZIP, EXIF y WebP, oculta trazas PHP en respuestas públicas y valida tanto la base de datos como la portada desde el healthcheck.
+- **Compatibilidad con PHP 8.6**: elimina llamadas obsoletas de GD y amplía las pruebas para detectar warnings y deprecations en rutas multimedia reales.
+- **Actualizaciones verificadas**: detiene una actualización si falla la creación de un directorio o la copia completa de cualquier fichero.
+- **CI reforzada**: valida las extensiones obligatorias y ejecuta la suite con `E_ALL` antes de publicar imágenes Docker.
+
 ## 2.2.0
 
 - **Capítulos interactivos Podcasting 2.0**: incorpora editor por episodio, validación de tiempos y duración, navegación accesible en el reproductor, JSON público, etiqueta `<podcast:chapters>` en el RSS y API CRUD con aislamiento Multipodcast.

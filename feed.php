@@ -34,7 +34,9 @@ try {
     storeWebCache($dbPath, $xml);
     echo $xml;
 } catch (Throwable $e) {
+    // Registrar el detalle para diagnóstico sin revelar rutas, consultas ni la
+    // traza interna de PHP en un endpoint público.
+    error_log('Error generando el feed: ' . $e->getMessage());
     http_response_code(500);
     header('Content-Type: text/plain; charset=UTF-8');
-    echo 'Error generando el feed: ' . $e->getMessage() . "\n";
 }

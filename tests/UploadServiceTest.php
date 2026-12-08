@@ -80,3 +80,33 @@ test('getExifOrientationTransform: orientación 3 gira 180 grados', function () 
 test('getExifOrientationTransform: valor desconocido no transforma', function () {
     assert_eq(['angle' => 0, 'flip' => null], getExifOrientationTransform(99));
 });
+
+test('optimizeUploadedHeroImage genera WebP con el tamaño de hero esperado', function () {
+    if (!function_exists('imagecreatetruecolor') || !function_exists('imagewebp')) {
+        return;
+    }
+
+    $sourcePath = tempnam(sys_get_temp_dir(), 'ep-hero-source-');
+    assert_true(is_string($sourcePath));
+    $image = imagecreatetruecolor(1200, 800);
+    assert_true($image instanceof GdImage);
+    $color = imagecolorallocate($image, 20, 80, 140);
+    imagefilledrectangle($image, 0, 0, 1199, 799, $color);
+    assert_true(imagejpeg($image, $sourcePath, 90));
+    unset($image);
+
+    $optimizedPath = $sourcePath;
+    try {
+        $optimizedPath = optimizeUploadedHeroImage($sourcePath);
+        assert_true($optimizedPath !== $sourcePath);
+        assert_true(str_ends_with($optimizedPath, '.webp'));
+        $size = getimagesize($optimizedPath);
+        assert_true(is_array($size));
+        assert_eq(1200, $size[0]);
+        assert_eq(502, $size[1]);
+        assert_eq('image/webp', $size['mime']);
+    } finally {
+        @unlink($optimizedPath);
+        if ($optimizedPath !== $sourcePath) { @unlink($sourcePath); }
+    }
+});

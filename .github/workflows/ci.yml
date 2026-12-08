@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Ejecutar tests con PHP del runner
-        run: php tests/run.php
+        run: php -d error_reporting=-1 -d display_errors=1 -d display_startup_errors=1 -d log_errors=0 tests/run.php
 
       - name: Construir imagen Docker
         run: docker build --tag easypodcast-ci:${{ github.sha }} .
@@ -33,9 +33,18 @@ jobs:
         run: |
           docker run --rm \
             --entrypoint php \
+            easypodcast-ci:${{ github.sha }} \
+            -r '$required = ["zip", "exif", "gd", "pdo_sqlite", "curl", "simplexml"]; foreach ($required as $name) { if (!extension_loaded($name)) { fwrite(STDERR, "Falta extensión PHP: {$name}\n"); exit(1); } } if (!function_exists("imagewebp")) { fwrite(STDERR, "GD no soporta WebP\n"); exit(1); }'
+
+          docker run --rm \
+            --entrypoint php \
             --workdir /workspace \
             --volume "${{ github.workspace }}:/workspace:ro" \
             easypodcast-ci:${{ github.sha }} \
+            -d error_reporting=-1 \
+            -d display_errors=1 \
+            -d display_startup_errors=1 \
+            -d log_errors=0 \
             tests/run.php
 
       - name: Comprobar healthcheck
@@ -64,6 +73,22 @@ jobs:
 
           docker logs easypodcast-ci-health
           exit 1
+
+      - name: Comprobar respuestas HTTP de la aplicación
+        run: |
+          docker exec easypodcast-ci-health php -r '
+          $checks = ["/" => 200, "/admin.php" => 200, "/api/v1/system/version" => 401];
+          foreach ($checks as $path => $expected) {
+              $context = stream_context_create(["http" => ["ignore_errors" => true, "timeout" => 5, "follow_location" => 0]]);
+              $body = @file_get_contents("http://127.0.0.1" . $path, false, $context);
+              $status = isset($http_response_header[0]) && preg_match("/ HTTP\\/[^ ]+ (\\d{3}) /", " " . $http_response_header[0] . " ", $match)
+                  ? (int) $match[1]
+                  : 0;
+              if ($status !== $expected || !is_string($body) || str_contains($body, "Fatal error") || str_contains($body, "Uncaught ")) {
+                  fwrite(STDERR, "Respuesta inválida en {$path}: HTTP {$status}\n");
+                  exit(1);
+              }
+          }'
 
       - name: Detener contenedor de comprobación
         if: always()
