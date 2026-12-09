@@ -142,7 +142,7 @@ La interfaz está disponible en español, catalán, alemán, inglés, francés, 
 - `feed.php` genera el RSS en tiempo real; `feed.xml` se regenera automáticamente tras cada cambio.
 - `rss_item_limit`: número máximo de episodios en el feed (`0` = sin límite).
 - Las **palabras clave (iTunes/iVoox)** se introducen separadas por comas en la configuración del podcast y se publican como `itunes:keywords` para los directorios compatibles.
-- Los **enlaces de apoyo** permiten configurar hasta cinco opciones HTTPS de donación o membresía por podcast; aparecen en la web pública y en el RSS como `<podcast:funding>`.
+- Los **enlaces de apoyo** permiten configurar hasta cinco opciones HTTPS de donación o membresía por podcast; aparecen en la web pública y en el RSS como `<podcast:funding>`, y la API REST los expone mediante `funding_links` en `/api/v1/podcast`.
 - `home_items_per_page`: episodios por página en portada y búsqueda (mínimo 1, por defecto 20).
 - La publicación programada usa la hora local configurada en PHP. Puede ejecutarse cada minuto mediante `tools/publish_scheduled.php`; la activación en la siguiente visita se conserva como respaldo y los administradores pueden previsualizar episodios `scheduled`.
 - Las imágenes incluidas en el contenido importado se adaptan al ancho del episodio sin deformarse, aunque el feed indique dimensiones fijas.

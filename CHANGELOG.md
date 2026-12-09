@@ -2,7 +2,7 @@
 
 ## Siguiente release
 
-- **Enlaces de apoyo Podcasting 2.0**: permite configurar hasta cinco opciones de donación o membresía por podcast, mostrarlas de forma segura en la web y publicarlas en el RSS mediante `<podcast:funding>`.
+- **Enlaces de apoyo Podcasting 2.0**: permite configurar hasta cinco opciones de donación o membresía por podcast desde el panel o la API REST, mostrarlas de forma segura en la web y publicarlas en el RSS mediante `<podcast:funding>`.
 - **Publicación programada exacta**: añade un comando idempotente para cron que publica episodios vencidos aunque no haya visitas, evita ejecuciones simultáneas y solo regenera feed, sitemap y caché cuando existe algún cambio.
 - **Imagen Docker completa y segura**: unifica la ruta persistente de SQLite, incorpora ZIP, EXIF y WebP, oculta trazas PHP en respuestas públicas y valida tanto la base de datos como la portada desde el healthcheck.
 - **Compatibilidad con PHP 8.6**: elimina llamadas obsoletas de GD y amplía las pruebas para detectar warnings y deprecations en rutas multimedia reales.

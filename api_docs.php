@@ -179,17 +179,18 @@ $baseUrl .= podcastBasePath(activePodcast($apiDocsPdo) ?? [], multipodcastEnable
 
         <div class="endpoint-block">
           <p><span class="method method-get">GET</span> <code class="inline">/api/v1/podcast</code> — <?= __('Obtener metadatos del canal') ?></p>
+          <p><code class="inline">funding_links</code>: <?= __('Enlaces de apoyo') ?></p>
           <pre>curl -s -H "Authorization: Bearer TOKEN" "<?= esc($baseUrl) ?>/api/v1/podcast"</pre>
         </div>
 
         <div class="endpoint-block">
           <p><span class="method method-post">POST</span> <code class="inline">/api/v1/podcast</code> — <?= __('Actualizar metadatos') ?></p>
-          <p><?= __('Campos actualizables:') ?> <code class="inline">title, description, link, language, author, owner_name, owner_email, category, explicit, image_url, hero_image_url, copyright, itunes_type, rss_item_limit, home_items_per_page, write_audio_metadata, cache_enabled, app_language</code>.<br>
+          <p><?= __('Campos actualizables:') ?> <code class="inline">title, description, link, language, author, owner_name, owner_email, category, explicit, image_url, hero_image_url, copyright, itunes_type, rss_item_limit, home_items_per_page, write_audio_metadata, cache_enabled, app_language, funding_links</code>.<br>
           <?= __('Para subir imágenes del canal usa') ?> <code class="inline">multipart/form-data</code> <?= __('con los campos') ?> <code class="inline">image_file</code> <?= __('y') ?> <code class="inline">hero_image_file</code>.</p>
           <pre>curl -s -X POST \
   -H "Authorization: Bearer TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"title":"<?= __('Mi Podcast Actualizado') ?>"}' \
+  -d '{"title":"<?= __('Mi Podcast Actualizado') ?>","funding_links":[{"label":"Patreon","url":"https://www.patreon.com/ejemplo"}]}' \
   "<?= esc($baseUrl) ?>/api/v1/podcast"</pre>
         </div>
       </div>

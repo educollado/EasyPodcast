@@ -58,6 +58,7 @@ Referencia: [namespace oficial de Podcasting 2.0](https://github.com/Podcastinde
 - [x] Permitir uno o varios enlaces configurables para donaciones o membresías.
 - [x] Mostrar una llamada a la acción opcional en la web pública.
 - [x] Publicarlos en el feed mediante `<podcast:funding>`.
+- [x] Consultarlos y actualizarlos mediante `funding_links` en la API REST.
 - [x] Validar HTTPS, limitar longitud y escapar siempre el texto mostrado.
 
 ## 5. Diagnóstico del sistema

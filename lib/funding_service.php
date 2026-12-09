@@ -91,7 +91,12 @@ function validatePodcastFundingLinks(mixed $labels, mixed $urls): array
 /** Sustituye atómicamente los enlaces de un podcast usando consultas preparadas. */
 function replacePodcastFundingLinks(PDO $pdo, int $podcastId, array $links): void
 {
-    $pdo->beginTransaction();
+    // Si el llamador ya agrupa otros cambios en una transacción, esta función
+    // participa en ella para que metadatos y enlaces puedan guardarse juntos.
+    $ownsTransaction = !$pdo->inTransaction();
+    if ($ownsTransaction) {
+        $pdo->beginTransaction();
+    }
     try {
         $delete = $pdo->prepare('DELETE FROM podcast_funding_links WHERE podcast_id = :podcast_id');
         $delete->execute([':podcast_id' => $podcastId]);
@@ -108,9 +113,11 @@ function replacePodcastFundingLinks(PDO $pdo, int $podcastId, array $links): voi
                 ':position' => $position,
             ]);
         }
-        $pdo->commit();
+        if ($ownsTransaction) {
+            $pdo->commit();
+        }
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
+        if ($ownsTransaction && $pdo->inTransaction()) {
             $pdo->rollBack();
         }
         throw $e;

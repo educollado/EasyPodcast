@@ -6,6 +6,66 @@ require_once __DIR__ . '/api_helpers.php';
 require_once __DIR__ . '/cache_service.php';
 require_once __DIR__ . '/upload_service.php';
 require_once __DIR__ . '/episode_helpers.php';
+require_once __DIR__ . '/funding_service.php';
+
+/**
+ * Prepara los metadatos del podcast para la API sin exponer identificadores
+ * internos de la tabla hija de enlaces de apoyo.
+ */
+function apiPodcastResponseData(PDO $pdo, array $podcast): array
+{
+    $links = loadPodcastFundingLinks($pdo, (int) ($podcast['id'] ?? 0));
+    $podcast['funding_links'] = array_map(
+        static fn (array $link): array => [
+            'label' => (string) $link['label'],
+            'url' => (string) $link['url'],
+        ],
+        $links
+    );
+    return $podcast;
+}
+
+/**
+ * Convierte la colección JSON de la API al formato común del servicio y aplica
+ * los mismos límites y requisitos HTTPS que utiliza el panel administrativo.
+ *
+ * @return array{links:list<array{label:string,url:string,position:int}>,error:string}
+ */
+function validateApiPodcastFundingLinks(mixed $value): array
+{
+    if (!is_array($value)) {
+        return ['links' => [], 'error' => __('Los enlaces de apoyo enviados no son válidos.')];
+    }
+
+    $labels = [];
+    $urls = [];
+    foreach ($value as $link) {
+        if (!is_array($link)
+            || !is_scalar($link['label'] ?? null)
+            || !is_scalar($link['url'] ?? null)) {
+            return ['links' => [], 'error' => __('Los enlaces de apoyo enviados no son válidos.')];
+        }
+        $labels[] = (string) $link['label'];
+        $urls[] = (string) $link['url'];
+    }
+
+    return validatePodcastFundingLinks($labels, $urls);
+}
+
+/** Regenera salidas públicas tras cambiar metadatos o enlaces mediante la API. */
+function apiRefreshPodcastOutputs(PDO $pdo): void
+{
+    try {
+        require_once __DIR__ . '/../feed_builder.php';
+        require_once __DIR__ . '/sitemap_builder.php';
+        writePodcastFeedFile($pdo, dirname(__DIR__) . '/feed.xml', resolveFeedSelfHref($pdo));
+        writePodcastSitemapFile($pdo, dirname(__DIR__) . '/sitemap.xml');
+    } catch (Throwable $e) {
+        // Los datos ya están guardados; una regeneración posterior reparará
+        // cualquier salida que no pudiera escribirse en este momento.
+    }
+    clearWebCache();
+}
 
 /**
  * GET /api/v1/podcast
@@ -19,7 +79,7 @@ function apiGetPodcast(PDO $pdo): void
         apiError('No hay datos de podcast configurados.', 404);
     }
 
-    apiJsonResponse(['success' => true, 'data' => $row]);
+    apiJsonResponse(['success' => true, 'data' => apiPodcastResponseData($pdo, $row)]);
 }
 
 /**
@@ -33,6 +93,18 @@ function apiUpdatePodcast(PDO $pdo, array $body, array $files): void
 
     if (!$existing) {
         apiError('No hay datos de podcast configurados. Configúralo primero desde el panel admin.', 404);
+    }
+
+    // funding_links es opcional: si no se envía se conserva; una lista vacía
+    // elimina todos los enlaces del podcast autenticado.
+    $fundingLinksProvided = array_key_exists('funding_links', $body);
+    $fundingLinks = [];
+    if ($fundingLinksProvided) {
+        $fundingResult = validateApiPodcastFundingLinks($body['funding_links']);
+        if ($fundingResult['error'] !== '') {
+            apiError($fundingResult['error']);
+        }
+        $fundingLinks = $fundingResult['links'];
     }
 
     // Columnas actualizables vía API.
@@ -77,16 +149,33 @@ function apiUpdatePodcast(PDO $pdo, array $body, array $files): void
         }
     }
 
-    if (empty($sets)) {
+    if (empty($sets) && !$fundingLinksProvided) {
         apiError('No se proporcionaron campos para actualizar.');
     }
 
-    $params[':id'] = (int) $existing['id'];
-    $pdo->prepare("UPDATE podcast SET " . implode(', ', $sets) . " WHERE id = :id")
-        ->execute($params);
+    $pdo->beginTransaction();
+    try {
+        if ($sets !== []) {
+            $params[':id'] = (int) $existing['id'];
+            $pdo->prepare("UPDATE podcast SET " . implode(', ', $sets) . " WHERE id = :id")
+                ->execute($params);
+        }
+        if ($fundingLinksProvided) {
+            replacePodcastFundingLinks($pdo, (int) $existing['id'], $fundingLinks);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        apiError('No se pudo actualizar el podcast.', 500);
+    }
 
-    clearWebCache();
+    apiRefreshPodcastOutputs($pdo);
 
     $updated = podcastById($pdo, (int) $existing['id']);
-    apiJsonResponse(['success' => true, 'data' => $updated ?: []]);
+    apiJsonResponse([
+        'success' => true,
+        'data' => $updated ? apiPodcastResponseData($pdo, $updated) : [],
+    ]);
 }

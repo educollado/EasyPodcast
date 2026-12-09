@@ -62,6 +62,24 @@ test('replacePodcastFundingLinks mantiene aislamiento por podcast', function () 
     assert_eq('Dos', loadPodcastFundingLinks($pdo, 2)[0]['label'] ?? null);
 });
 
+test('replacePodcastFundingLinks participa en una transacción existente', function () {
+    if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+        return;
+    }
+
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->exec((string) file_get_contents(__DIR__ . '/../schema.sql'));
+    $pdo->exec("INSERT INTO podcast (id, title, description, link) VALUES (1, 'Uno', 'D', 'https://one.example')");
+
+    $pdo->beginTransaction();
+    replacePodcastFundingLinks($pdo, 1, [['label' => 'Apoyar', 'url' => 'https://one.example/apoyo']]);
+    assert_true($pdo->inTransaction(), 'El servicio no debe cerrar la transacción del llamador.');
+    $pdo->rollBack();
+
+    assert_eq(0, (int) $pdo->query('SELECT COUNT(*) FROM podcast_funding_links')->fetchColumn());
+});
+
 test('footer escapa texto y URL de todos los enlaces de apoyo', function () {
     $source = (string) file_get_contents(__DIR__ . '/../footer.php');
     assert_contains("esc((string) \$_fundingLink['url'])", $source);
