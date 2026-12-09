@@ -91,3 +91,46 @@ test('publishScheduledEpisodesInDatabase: usa la hora local de PHP para publicar
         @unlink($dbPath);
     }
 });
+
+test('publishScheduledEpisodesInDatabase: es idempotente y respeta el podcast indicado', function () {
+    if (!schedulerTestHasSqliteDriver()) {
+        return;
+    }
+
+    $dbPath = createSchedulerTestDb();
+    try {
+        $pdo = new PDO('sqlite:' . $dbPath);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo->exec('ALTER TABLE episodes ADD COLUMN podcast_id INTEGER NOT NULL DEFAULT 1');
+        $pdo->exec(
+            "INSERT INTO episodes
+             (guid, title, content, pub_date, audio_url, audio_mime_type, audio_size_bytes, status, updated_at, podcast_id)
+             VALUES
+             ('ep-podcast-1', 'Uno', 'Contenido', '2020-01-01 10:00:00', '/uno.mp3', 'audio/mpeg', 1, 'scheduled', '', 1),
+             ('ep-podcast-2', 'Dos', 'Contenido', '2020-01-01 10:00:00', '/dos.mp3', 'audio/mpeg', 1, 'scheduled', '', 2)"
+        );
+
+        assert_eq(1, publishScheduledEpisodesInDatabase($pdo, '2020-01-01 11:00:00', 1));
+        assert_eq(0, publishScheduledEpisodesInDatabase($pdo, '2020-01-01 11:00:00', 1));
+        assert_eq('scheduled', $pdo->query("SELECT status FROM episodes WHERE podcast_id = 2")->fetchColumn());
+    } finally {
+        @unlink($dbPath);
+    }
+});
+
+test('withScheduledPublicationLock: omite una ejecución simultánea', function () {
+    $dbPath = tempnam(sys_get_temp_dir(), 'easypodcast-scheduler-lock-');
+    if ($dbPath === false) {
+        throw new RuntimeException('No se pudo crear el fichero temporal del bloqueo');
+    }
+
+    try {
+        $result = withScheduledPublicationLock($dbPath, static function () use ($dbPath): mixed {
+            return withScheduledPublicationLock($dbPath, static fn (): string => 'no debe ejecutarse');
+        });
+        assert_null($result);
+    } finally {
+        @unlink(scheduledPublicationLockPath($dbPath));
+        @unlink($dbPath);
+    }
+});

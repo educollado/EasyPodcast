@@ -141,6 +141,7 @@ test('loadEpisodeData: admin puede previsualizar episodios scheduled', function 
         assert_eq(200, $result['httpStatus']);
         assert_eq('scheduled', $result['episode']['status'] ?? null);
     } finally {
+        @unlink(scheduledPublicationLockPath($dbPath));
         @unlink($dbPath);
     }
 });
@@ -177,6 +178,7 @@ test('loadEpisodeData: público no puede acceder a episodios scheduled', functio
         assert_eq(404, $result['httpStatus']);
         assert_null($result['episode']);
     } finally {
+        @unlink(scheduledPublicationLockPath($dbPath));
         @unlink($dbPath);
     }
 });
@@ -214,6 +216,7 @@ test('loadEpisodeData: publica automáticamente episodios scheduled vencidos', f
         assert_eq('published', $result['episode']['status'] ?? null);
         assert_eq('published', $pdo->query("SELECT status FROM episodes WHERE guid = 'ep-scheduled-due'")->fetchColumn());
     } finally {
+        @unlink(scheduledPublicationLockPath($dbPath));
         @unlink($dbPath);
     }
 });

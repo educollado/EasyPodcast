@@ -35,18 +35,6 @@ function publishScheduledEpisodesInDatabase(PDO $pdo, ?string $cutoff = null, ?i
     if ($podcastId !== null) {
         $params[':podcast_id'] = $podcastId;
     }
-    $countStmt = $pdo->prepare(
-        "SELECT COUNT(*)
-         FROM episodes
-         WHERE {$scopeClause}status = 'scheduled' AND datetime(pub_date) <= datetime(:cutoff)"
-    );
-    $countStmt->execute($params);
-    $count = (int) $countStmt->fetchColumn();
-
-    if ($count === 0) {
-        return 0;
-    }
-
     $updateStmt = $pdo->prepare(
         "UPDATE episodes
          SET status = 'published',
@@ -55,6 +43,123 @@ function publishScheduledEpisodesInDatabase(PDO $pdo, ?string $cutoff = null, ?i
     );
     $updateStmt->execute($params);
 
+    // rowCount() refleja solo las filas cambiadas por esta ejecución. Así dos
+    // procesos que coincidieran nunca informarían dos veces del mismo episodio.
+    return $updateStmt->rowCount();
+}
+
+/**
+ * Ruta del bloqueo compartido por el scheduler web y el comando CLI.
+ *
+ * Se guarda junto a la base de datos para que todas las formas de ejecutar la
+ * aplicación usen el mismo inode, incluso si tienen directorios temporales distintos.
+ */
+function scheduledPublicationLockPath(string $dbPath): string
+{
+    return $dbPath . '.scheduler.lock';
+}
+
+/**
+ * Ejecuta un ciclo del scheduler si puede obtener su bloqueo exclusivo.
+ *
+ * Devuelve null cuando ya existe otra ejecución activa. El bloqueo es no
+ * bloqueante para que ni una visita web ni cron acumulen procesos en espera.
+ */
+function withScheduledPublicationLock(string $dbPath, callable $callback): mixed
+{
+    $handle = @fopen(scheduledPublicationLockPath($dbPath), 'c');
+    if ($handle === false) {
+        throw new RuntimeException('No se pudo abrir el bloqueo del planificador.');
+    }
+    if (!flock($handle, LOCK_EX | LOCK_NB)) {
+        fclose($handle);
+        return null;
+    }
+
+    try {
+        return $callback();
+    } finally {
+        flock($handle, LOCK_UN);
+        fclose($handle);
+    }
+}
+
+/**
+ * Regenera los XML estáticos que actúan como alias del podcast principal y
+ * vacía la caché pública. Los endpoints de podcasts secundarios son dinámicos
+ * y se reconstruyen tras esta invalidación global.
+ *
+ * @return list<string> Avisos producidos durante la regeneración.
+ */
+function refreshScheduledPublicationOutputs(PDO $pdo): array
+{
+    $warnings = [];
+    $settings = loadAppSettings($pdo);
+    $previousPodcast = activePodcast($pdo);
+    $podcast = primaryPodcast($pdo);
+    activatePodcastContext($podcast, $settings['multipodcast_enabled'] === 1);
+
+    try {
+        if ($podcast !== null) {
+            try {
+                writePodcastFeedFile($pdo, dirname(__DIR__) . '/feed.xml', resolveFeedSelfHref($pdo));
+            } catch (Throwable $e) {
+                $warnings[] = 'No se pudo regenerar feed.xml.';
+            }
+            try {
+                writePodcastSitemapFile($pdo, dirname(__DIR__) . '/sitemap.xml');
+            } catch (Throwable $e) {
+                $warnings[] = 'No se pudo regenerar sitemap.xml.';
+            }
+        }
+    } finally {
+        // Una petición lazy puede pertenecer a un podcast secundario. Restaurar
+        // su contexto evita que el resto de esa misma respuesta use el principal.
+        activatePodcastContext($previousPodcast, $settings['multipodcast_enabled'] === 1);
+    }
+    if (!clearWebCache()) {
+        $warnings[] = 'No se pudo limpiar completamente la caché.';
+    }
+
+    return $warnings;
+}
+
+/**
+ * Publica todos los episodios vencidos de la instalación para el uso desde CLI.
+ * La actualización se hace en una sola sentencia y los efectos derivados solo
+ * se ejecutan cuando SQLite confirma que alguna fila cambió.
+ *
+ * @return array{published:int,warnings:list<string>}
+ */
+function publishAllScheduledEpisodesAndRefresh(PDO $pdo): array
+{
+    $published = publishScheduledEpisodesInDatabase($pdo);
+    return [
+        'published' => $published,
+        'warnings' => $published > 0 ? refreshScheduledPublicationOutputs($pdo) : [],
+    ];
+}
+
+/** Devuelve la ruta real de la base principal asociada a una conexión SQLite. */
+function scheduledPublicationDatabasePath(PDO $pdo): ?string
+{
+    $databases = $pdo->query('PRAGMA database_list')->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($databases as $database) {
+        if (($database['name'] ?? '') === 'main') {
+            $path = trim((string) ($database['file'] ?? ''));
+            return $path !== '' ? $path : null;
+        }
+    }
+    return null;
+}
+
+/** Publica el podcast activo cuando el caller ya posee el bloqueo común. */
+function publishScheduledEpisodesForActivePodcast(PDO $pdo, int $podcastId): int
+{
+    $count = publishScheduledEpisodesInDatabase($pdo, null, $podcastId);
+    if ($count > 0) {
+        refreshScheduledPublicationOutputs($pdo);
+    }
     return $count;
 }
 
@@ -71,21 +176,18 @@ function publishScheduledEpisodesAndRefresh(PDO $pdo): int
         return 0;
     }
     $podcastId = (int) $podcast['id'];
-    $count = publishScheduledEpisodesInDatabase($pdo, null, $podcastId);
-
-    if ($count === 0) {
-        return 0;
+    $dbPath = scheduledPublicationDatabasePath($pdo);
+    if ($dbPath === null) {
+        // Las conexiones SQLite en memoria solo se usan en pruebas y no pueden
+        // compartirse entre procesos, por lo que no necesitan bloqueo de fichero.
+        return publishScheduledEpisodesForActivePodcast($pdo, $podcastId);
     }
 
-    try {
-        writePodcastFeedFile($pdo, dirname(__DIR__) . '/feed.xml', resolveFeedSelfHref($pdo));
-        writePodcastSitemapFile($pdo, dirname(__DIR__) . '/sitemap.xml');
-    } catch (Throwable $e) {
-        // Silencioso: el episodio ya está publicado en BD.
-    }
-    clearWebCache();
-
-    return $count;
+    $result = withScheduledPublicationLock(
+        $dbPath,
+        static fn (): int => publishScheduledEpisodesForActivePodcast($pdo, $podcastId)
+    );
+    return is_int($result) ? $result : 0;
 }
 
 /**
@@ -98,7 +200,7 @@ function publishScheduledEpisodesAndRefresh(PDO $pdo): int
 function publishScheduledEpisodes(string $dbPath): void
 {
     try {
-        $pdo = new PDO('sqlite:' . $dbPath);
+        $pdo = openPodcastDatabase($dbPath);
         publishScheduledEpisodesAndRefresh($pdo);
     } catch (Throwable $e) {
         // Silencioso: no bloquear la petición.

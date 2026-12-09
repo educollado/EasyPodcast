@@ -10,5 +10,6 @@ CLAUDE.md
 deploy.sh
 tools/*
 !tools/validate_release.php
+!tools/publish_scheduled.php
 .insyncdl
 .codex

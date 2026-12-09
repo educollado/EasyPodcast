@@ -39,7 +39,7 @@ Cada capítulo puede estar en uno de estos estados:
 - `scheduled`: programado. Se publicará cuando llegue la fecha y hora indicadas.
 - `published`: publicado. Aparece en la web pública y en el feed RSS.
 
-La publicación programada no necesita cron. Cuando llega la fecha, EasyPodcast publica los capítulos pendientes en la siguiente visita a la web o al panel. La hora utilizada es la hora local configurada en PHP.
+La publicación programada utiliza la hora local configurada en PHP. Para que ocurra a la hora prevista aunque no haya visitas, el administrador del servidor debe ejecutar cada minuto `php tools/publish_scheduled.php`, como se explica en el README. Si esa tarea no está configurada o falla, EasyPodcast conserva como respaldo la publicación de capítulos pendientes en la siguiente visita a la web o al panel.
 
 ## 2. Primer acceso
 
@@ -394,7 +394,7 @@ Para enviar el podcast a una plataforma de distribución, proporciona la URL pú
 
 - Comprueba que su estado sea `published`.
 - Si está programado, revisa la fecha, la hora y la zona horaria del servidor.
-- Abre la web para que se procese la publicación programada.
+- Pide al administrador que ejecute `php tools/publish_scheduled.php` y compruebe su salida. Si no hay acceso al servidor, abre la web para activar el mecanismo de respaldo.
 - Borra la caché web si el problema continúa.
 
 ### El audio no se reproduce

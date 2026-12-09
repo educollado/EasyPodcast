@@ -143,7 +143,7 @@ La interfaz está disponible en español, catalán, alemán, inglés, francés, 
 - `rss_item_limit`: número máximo de episodios en el feed (`0` = sin límite).
 - Las **palabras clave (iTunes/iVoox)** se introducen separadas por comas en la configuración del podcast y se publican como `itunes:keywords` para los directorios compatibles.
 - `home_items_per_page`: episodios por página en portada y búsqueda (mínimo 1, por defecto 20).
-- La publicación programada usa la hora local configurada en PHP y se activa en la siguiente petición web; los administradores pueden previsualizar episodios `scheduled` antes de su publicación.
+- La publicación programada usa la hora local configurada en PHP. Puede ejecutarse cada minuto mediante `tools/publish_scheduled.php`; la activación en la siguiente visita se conserva como respaldo y los administradores pueden previsualizar episodios `scheduled`.
 - Las imágenes incluidas en el contenido importado se adaptan al ancho del episodio sin deformarse, aunque el feed indique dimensiones fijas.
 
 ### SEO
@@ -154,6 +154,25 @@ La interfaz está disponible en español, catalán, alemán, inglés, francés, 
 - Datos estructurados JSON-LD (`PodcastSeries` en portada, `PodcastEpisode` en episodio).
 - `robots.txt` dinámico con URL del sitemap calculada desde `podcast.link`.
 - `sitemap.xml` estático regenerado automáticamente.
+
+### Publicación programada exacta
+
+El comando CLI publica de forma idempotente todos los episodios `scheduled` cuya fecha ya ha llegado, incluidos los de instalaciones Multipodcast:
+
+```bash
+cd /srv/www/aratospodcast.com/www
+php tools/publish_scheduled.php
+```
+
+Solo cuando publica algún episodio regenera `feed.xml`, `sitemap.xml` e invalida la caché. Un bloqueo no bloqueante evita solapamientos; si otra ejecución sigue activa, la nueva termina correctamente sin hacer cambios. La publicación activada por visitas continúa funcionando como respaldo.
+
+Para ejecutarlo cada minuto con cron, usa el mismo usuario que ejecuta PHP y verifica que su zona horaria coincide con la configurada para la web:
+
+```cron
+* * * * * cd /srv/www/aratospodcast.com/www && /usr/bin/php tools/publish_scheduled.php >> /var/log/easypodcast-scheduler.log 2>&1
+```
+
+Si la base de datos está fuera de la raíz, define su ruta en la propia entrada: `PODCAST_DB_PATH=/ruta/podcast.sqlite`. En Docker puede invocarse el mismo comando mediante `docker exec` desde el cron del host. Tras configurarlo, ejecuta una vez el comando manualmente y comprueba que devuelve el código `0` y el número de episodios publicados.
 
 ### Seguridad
 

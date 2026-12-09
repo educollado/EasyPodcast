@@ -2,6 +2,7 @@
 
 ## Siguiente release
 
+- **Publicación programada exacta**: añade un comando idempotente para cron que publica episodios vencidos aunque no haya visitas, evita ejecuciones simultáneas y solo regenera feed, sitemap y caché cuando existe algún cambio.
 - **Imagen Docker completa y segura**: unifica la ruta persistente de SQLite, incorpora ZIP, EXIF y WebP, oculta trazas PHP en respuestas públicas y valida tanto la base de datos como la portada desde el healthcheck.
 - **Compatibilidad con PHP 8.6**: elimina llamadas obsoletas de GD y amplía las pruebas para detectar warnings y deprecations en rutas multimedia reales.
 - **Actualizaciones verificadas**: detiene una actualización si falla la creación de un directorio o la copia completa de cualquier fichero.

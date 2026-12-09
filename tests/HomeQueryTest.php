@@ -88,6 +88,7 @@ test('loadHomeData: publica automáticamente episodios scheduled vencidos', func
         assert_eq('Capítulo programado vencido', $result['episodes'][0]['title'] ?? null);
         assert_eq('published', $pdo->query("SELECT status FROM episodes WHERE guid = 'ep-home-due'")->fetchColumn());
     } finally {
+        @unlink(scheduledPublicationLockPath($dbPath));
         @unlink($dbPath);
     }
 });

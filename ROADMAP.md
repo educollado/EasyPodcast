@@ -8,7 +8,7 @@ Este documento registra mejoras completadas y propuestas pendientes de evaluaci�
 |---:|---|---|---|
 | 1 | Transcripciones Podcasting 2.0 | Mejorar accesibilidad, búsqueda y distribución | Implementada |
 | 2 | Capítulos interactivos | Facilitar la navegación dentro de episodios | Implementada |
-| 3 | Publicación programada exacta | Publicar a la hora prevista aunque no haya visitas | Pendiente |
+| 3 | Publicación programada exacta | Publicar a la hora prevista aunque no haya visitas | Implementada |
 | 4 | Enlaces de apoyo | Mostrar donaciones o membresías en web y RSS | Pendiente |
 | 5 | Diagnóstico del sistema | Detectar problemas de instalación y permisos | Pendiente |
 
@@ -47,11 +47,11 @@ Referencia: [namespace oficial de Podcasting 2.0](https://github.com/Podcastinde
 
 ## 3. Publicación programada exacta
 
-- [ ] Añadir un comando CLI idempotente para publicar episodios programados vencidos.
-- [ ] Documentar su ejecución mediante cron o temporizador equivalente.
-- [ ] Conservar la publicación actual activada por visitas como mecanismo de respaldo.
-- [ ] Regenerar feed, sitemap y caché únicamente cuando cambie algún episodio.
-- [ ] Evitar ejecuciones simultáneas mediante un bloqueo seguro.
+- [x] Añadir un comando CLI idempotente para publicar episodios programados vencidos.
+- [x] Documentar su ejecución mediante cron o temporizador equivalente.
+- [x] Conservar la publicación actual activada por visitas como mecanismo de respaldo.
+- [x] Regenerar feed, sitemap y caché únicamente cuando cambie algún episodio.
+- [x] Evitar ejecuciones simultáneas mediante un bloqueo seguro.
 
 ## 4. Enlaces de apoyo
 
