@@ -123,9 +123,64 @@
     });
   }
 
+  function initFundingEditor() {
+    var editor = document.querySelector('[data-funding-editor]');
+    var rows = editor && editor.querySelector('[data-funding-rows]');
+    var addButton = editor && editor.querySelector('[data-add-funding]');
+    var template = document.getElementById('funding-row-template');
+    if (!editor || !rows || !addButton || !template) {
+      return;
+    }
+
+    var maxLinks = Number(editor.dataset.maxLinks || 5);
+    var removeLabel = editor.dataset.removeLabel || 'Eliminar enlace de apoyo';
+
+    function updateControls() {
+      var currentRows = rows.querySelectorAll('.funding-row');
+      addButton.disabled = currentRows.length >= maxLinks;
+      currentRows.forEach(function (row, index) {
+        var removeButton = row.querySelector('[data-remove-funding]');
+        if (removeButton) {
+          removeButton.setAttribute('aria-label', removeLabel + ' ' + (index + 1));
+        }
+      });
+    }
+
+    rows.addEventListener('click', function (event) {
+      var removeButton = event.target.closest('[data-remove-funding]');
+      if (!removeButton) {
+        return;
+      }
+      var row = removeButton.closest('.funding-row');
+      if (row) {
+        row.remove();
+      }
+      if (!rows.querySelector('.funding-row')) {
+        rows.appendChild(template.content.cloneNode(true));
+      }
+      updateControls();
+    });
+
+    addButton.addEventListener('click', function () {
+      if (rows.querySelectorAll('.funding-row').length >= maxLinks) {
+        return;
+      }
+      rows.appendChild(template.content.cloneNode(true));
+      updateControls();
+      var addedRows = rows.querySelectorAll('.funding-row');
+      var firstInput = addedRows[addedRows.length - 1].querySelector('input');
+      if (firstInput) {
+        firstInput.focus();
+      }
+    });
+
+    updateControls();
+  }
+
   function initPage() {
     initCategoryPicker();
     initImagePreviews();
+    initFundingEditor();
   }
 
   if (document.readyState === 'loading') {

@@ -142,6 +142,7 @@ La interfaz está disponible en español, catalán, alemán, inglés, francés, 
 - `feed.php` genera el RSS en tiempo real; `feed.xml` se regenera automáticamente tras cada cambio.
 - `rss_item_limit`: número máximo de episodios en el feed (`0` = sin límite).
 - Las **palabras clave (iTunes/iVoox)** se introducen separadas por comas en la configuración del podcast y se publican como `itunes:keywords` para los directorios compatibles.
+- Los **enlaces de apoyo** permiten configurar hasta cinco opciones HTTPS de donación o membresía por podcast; aparecen en la web pública y en el RSS como `<podcast:funding>`.
 - `home_items_per_page`: episodios por página en portada y búsqueda (mínimo 1, por defecto 20).
 - La publicación programada usa la hora local configurada en PHP. Puede ejecutarse cada minuto mediante `tools/publish_scheduled.php`; la activación en la siguiente visita se conserva como respaldo y los administradores pueden previsualizar episodios `scheduled`.
 - Las imágenes incluidas en el contenido importado se adaptan al ancho del episodio sin deformarse, aunque el feed indique dimensiones fijas.
@@ -250,6 +251,7 @@ Las imágenes y los audios importados se validan por su MIME real. Los ZIP solo 
 | `management` | Credenciales, rol global y configuración 2FA (TOTP) |
 | `management_podcasts` | Podcasts que puede gestionar cada usuario |
 | `social` | Enlaces a redes sociales aislados por podcast |
+| `podcast_funding_links` | Enlaces ordenados de donación o membresía aislados por podcast |
 | `pages` | Páginas estáticas por podcast con jerarquía padre/hijo |
 | `api_tokens` | Tokens de API aislados por podcast |
 | `estadisticas` | Datos brutos de descargas/reproducciones (7 días) |
@@ -316,6 +318,7 @@ Y actualiza `schema.sql` con `PRAGMA user_version = 27`.
 | 30 | Añade transcripciones WebVTT de Podcasting 2.0 a los episodios |
 | 31 | Crea los capítulos interactivos asociados a episodio y podcast |
 | 32 | Añade enlaces e imágenes opcionales a los capítulos interactivos |
+| 33 | Crea enlaces de apoyo ordenados y aislados por podcast |
 
 ---
 

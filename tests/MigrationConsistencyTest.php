@@ -72,7 +72,7 @@ test('runMigrations inicializa una base SQLite completamente vacía', function (
     try {
         runMigrations($dbPath);
         $pdo = new PDO('sqlite:' . $dbPath);
-        assert_eq(32, (int) $pdo->query('PRAGMA user_version')->fetchColumn());
+        assert_eq(33, (int) $pdo->query('PRAGMA user_version')->fetchColumn());
         assert_eq(1, (int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'podcast'")->fetchColumn());
         assert_eq('ok', $pdo->query('PRAGMA integrity_check')->fetchColumn());
     } finally {

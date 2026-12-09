@@ -48,6 +48,36 @@ test('las cadenas nuevas del panel están traducidas en todos los idiomas', func
     }
 });
 
+test('las cadenas de enlaces de apoyo están traducidas en todos los idiomas', function () {
+    $messages = [
+        'Enlaces de apoyo',
+        'Permite que la audiencia apoye el podcast mediante donaciones o membresías.',
+        'Texto del enlace',
+        'URL HTTPS',
+        'Añadir enlace',
+        'Eliminar enlace de apoyo',
+        'Puedes añadir hasta %d enlaces. Solo se admiten URLs HTTPS.',
+        'Los enlaces de apoyo enviados no son válidos.',
+        'Cada enlace de apoyo necesita texto y URL.',
+        'El texto de cada enlace de apoyo no puede superar %d caracteres.',
+        'La URL de cada enlace de apoyo debe ser HTTPS y no superar %d caracteres.',
+        'No se pueden añadir más de %d enlaces de apoyo.',
+        'Apoya este podcast',
+    ];
+    $localeFiles = glob(__DIR__ . '/../locale/*.po') ?: [];
+
+    foreach ($localeFiles as $localeFile) {
+        $translations = i18n_parse_po($localeFile);
+        foreach ($messages as $message) {
+            assert_true(
+                isset($translations[$message]) && $translations[$message] !== '',
+                basename($localeFile) . ' no traduce: ' . $message
+            );
+            assert_eq(substr_count($message, '%d'), substr_count($translations[$message], '%d'));
+        }
+    }
+});
+
 test('las cadenas de seguridad por IP están traducidas en todos los idiomas', function () {
     $messages = [
         'Seguridad',

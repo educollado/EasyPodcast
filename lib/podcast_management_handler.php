@@ -9,6 +9,7 @@ require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/episode_helpers.php';
 require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/upload_service.php';
+require_once __DIR__ . '/funding_service.php';
 
 // ---------------------------------------------------------------------------
 // Helpers de URL
@@ -161,12 +162,13 @@ function regeneratePodcastFavicon(string $imageUrl, string &$warning): bool
  * En POST: guarda los metadatos, regenera feed.xml/sitemap.xml y favicon.ico.
  * En error de BD no recuperable responde HTTP 500 y termina la ejecución.
  *
- * @return array{form:array, error:string, notice:string}
+ * @return array{form:array,fundingLinks:array,error:string,notice:string,showSummaryVisibilityOption:bool}
  */
 function loadPodcastManagementData(string $dbPath): array
 {
     $error  = '';
     $notice = '';
+    $fundingLinks = [];
 
     $form = [
         'title'               => '',
@@ -231,6 +233,7 @@ function loadPodcastManagementData(string $dbPath): array
             foreach ($form as $key => $value) {
                 $form[$key] = (string) ($existing[$key] ?? $value);
             }
+            $fundingLinks = loadPodcastFundingLinks($pdo, (int) $existing['id']);
         }
         $appSettings = loadAppSettings($pdo);
         $showSummaryVisibilityOption = $appSettings['multipodcast_enabled'] === 1
@@ -279,12 +282,22 @@ function loadPodcastManagementData(string $dbPath): array
                 $form[$key] = trim((string) ($_POST[$key] ?? ''));
             }
 
+            // Los arrays se validan como una unidad para conservar orden, límites
+            // y correspondencia entre el texto visible y su URL HTTPS.
+            $fundingResult = validatePodcastFundingLinks(
+                $_POST['funding_label'] ?? [],
+                $_POST['funding_url'] ?? []
+            );
+            $fundingLinks = $fundingResult['links'];
+
             // Valida que no supere el límite de 3 categorías de Apple Podcasts.
             $catCount = $form['category'] !== ''
                 ? count(array_filter(array_map('trim', explode(',', $form['category']))))
                 : 0;
 
-            if ($form['title'] === '' || $form['description'] === '' || $form['link'] === '') {
+            if ($fundingResult['error'] !== '') {
+                $error = $fundingResult['error'];
+            } elseif ($form['title'] === '' || $form['description'] === '' || $form['link'] === '') {
                 $error = __('Título, descripción y enlace son obligatorios.');
             } elseif ($catCount > 3) {
                 $error = __('No se pueden seleccionar más de 3 categorías.');
@@ -436,6 +449,10 @@ function loadPodcastManagementData(string $dbPath): array
                         $notice = __('Podcast guardado correctamente.');
                     }
 
+                    // La tabla hija se sustituye tras conocer el ID tanto en altas
+                    // como en ediciones; la operación interna es transaccional.
+                    replacePodcastFundingLinks($pdo, $savedPodcastId, $fundingLinks);
+
                     try {
                         // Mantiene feed.xml/sitemap.xml sincronizados con los últimos metadatos.
                         writePodcastFeedFile($pdo, __DIR__ . '/../feed.xml', resolveFeedSelfHref($pdo));
@@ -459,6 +476,7 @@ function loadPodcastManagementData(string $dbPath): array
                         foreach ($form as $key => $value) {
                             $form[$key] = (string) ($existing[$key] ?? $value);
                         }
+                        $fundingLinks = loadPodcastFundingLinks($pdo, $savedPodcastId);
                     }
                 }
             }
@@ -470,5 +488,5 @@ function loadPodcastManagementData(string $dbPath): array
         exit;
     }
 
-    return compact('form', 'error', 'notice', 'showSummaryVisibilityOption');
+    return compact('form', 'fundingLinks', 'error', 'notice', 'showSummaryVisibilityOption');
 }

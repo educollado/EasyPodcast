@@ -59,6 +59,46 @@
   align-content: start;
 }
 
+/* Editor ordenado de enlaces de apoyo: cada fila mantiene texto, URL y acción juntos. */
+.funding-settings {
+  display: grid;
+  gap: .75rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.funding-settings h2,
+.funding-settings p {
+  margin: 0;
+}
+
+.funding-rows {
+  display: grid;
+  gap: .75rem;
+}
+
+.funding-row {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) auto;
+  align-items: end;
+  gap: .75rem;
+}
+
+.funding-add {
+  justify-self: start;
+}
+
+@media (max-width: 760px) {
+  .funding-row {
+    grid-template-columns: 1fr;
+  }
+
+  .funding-remove {
+    justify-self: start;
+  }
+}
+
 /* Evita que los campos se estiren cuando su pareja de fila tiene más contenido. */
 .grid.two > label {
   align-content: start;

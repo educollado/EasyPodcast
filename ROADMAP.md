@@ -9,7 +9,7 @@ Este documento registra mejoras completadas y propuestas pendientes de evaluaci�
 | 1 | Transcripciones Podcasting 2.0 | Mejorar accesibilidad, búsqueda y distribución | Implementada |
 | 2 | Capítulos interactivos | Facilitar la navegación dentro de episodios | Implementada |
 | 3 | Publicación programada exacta | Publicar a la hora prevista aunque no haya visitas | Implementada |
-| 4 | Enlaces de apoyo | Mostrar donaciones o membresías en web y RSS | Pendiente |
+| 4 | Enlaces de apoyo | Mostrar donaciones o membresías en web y RSS | Implementada |
 | 5 | Diagnóstico del sistema | Detectar problemas de instalación y permisos | Pendiente |
 
 ## 1. Transcripciones Podcasting 2.0
@@ -55,10 +55,10 @@ Referencia: [namespace oficial de Podcasting 2.0](https://github.com/Podcastinde
 
 ## 4. Enlaces de apoyo
 
-- [ ] Permitir uno o varios enlaces configurables para donaciones o membresías.
-- [ ] Mostrar una llamada a la acción opcional en la web pública.
-- [ ] Publicarlos en el feed mediante `<podcast:funding>`.
-- [ ] Validar HTTPS, limitar longitud y escapar siempre el texto mostrado.
+- [x] Permitir uno o varios enlaces configurables para donaciones o membresías.
+- [x] Mostrar una llamada a la acción opcional en la web pública.
+- [x] Publicarlos en el feed mediante `<podcast:funding>`.
+- [x] Validar HTTPS, limitar longitud y escapar siempre el texto mostrado.
 
 ## 5. Diagnóstico del sistema
 

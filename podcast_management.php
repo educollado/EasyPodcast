@@ -22,7 +22,7 @@ enforceCanonicalHostFromPodcastLink($dbPath);
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 
 $data = loadPodcastManagementData($dbPath);
-extract($data);  // form, error, notice
+extract($data);  // form, fundingLinks, error, notice
 ?>
 <!doctype html>
 <html lang="<?= esc(i18n_html_lang()) ?>" data-theme="<?= esc(adminTheme()) ?>">
@@ -387,6 +387,49 @@ extract($data);  // form, error, notice
             </label>
           </article>
         </section>
+
+        <section
+          class="funding-settings grid-section"
+          aria-labelledby="funding-settings-title"
+          data-funding-editor
+          data-max-links="<?= PODCAST_FUNDING_MAX_LINKS ?>"
+          data-remove-label="<?= esc(__('Eliminar enlace de apoyo')) ?>"
+        >
+          <h2 id="funding-settings-title"><?= __('Enlaces de apoyo') ?></h2>
+          <p><?= __('Permite que la audiencia apoye el podcast mediante donaciones o membresías.') ?></p>
+          <div class="funding-rows" data-funding-rows>
+            <?php $displayFundingLinks = $fundingLinks !== [] ? $fundingLinks : [['label' => '', 'url' => '']]; ?>
+            <?php foreach ($displayFundingLinks as $fundingLink): ?>
+              <div class="funding-row">
+                <label>
+                  <?= __('Texto del enlace') ?>
+                  <input type="text" name="funding_label[]" maxlength="<?= PODCAST_FUNDING_LABEL_MAX_LENGTH ?>" value="<?= esc((string) $fundingLink['label']) ?>">
+                </label>
+                <label>
+                  <?= __('URL HTTPS') ?>
+                  <input type="url" name="funding_url[]" maxlength="<?= PODCAST_FUNDING_URL_MAX_LENGTH ?>" value="<?= esc((string) $fundingLink['url']) ?>" placeholder="https://">
+                </label>
+                <button class="btn btn-secondary funding-remove" type="button" data-remove-funding><?= __('Eliminar') ?></button>
+              </div>
+            <?php endforeach; ?>
+          </div>
+          <button class="btn btn-secondary funding-add" type="button" data-add-funding><?= __('Añadir enlace') ?></button>
+          <small><?= __('Puedes añadir hasta %d enlaces. Solo se admiten URLs HTTPS.', PODCAST_FUNDING_MAX_LINKS) ?></small>
+        </section>
+
+        <template id="funding-row-template">
+          <div class="funding-row">
+            <label>
+              <?= __('Texto del enlace') ?>
+              <input type="text" name="funding_label[]" maxlength="<?= PODCAST_FUNDING_LABEL_MAX_LENGTH ?>">
+            </label>
+            <label>
+              <?= __('URL HTTPS') ?>
+              <input type="url" name="funding_url[]" maxlength="<?= PODCAST_FUNDING_URL_MAX_LENGTH ?>" placeholder="https://">
+            </label>
+            <button class="btn btn-secondary funding-remove" type="button" data-remove-funding><?= __('Eliminar') ?></button>
+          </div>
+        </template>
 
         <div class="grid grid-section">
           <label>

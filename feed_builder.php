@@ -8,6 +8,7 @@ require_once __DIR__ . '/lib/podcast_context.php';
 require_once __DIR__ . '/lib/public_episode_helpers.php';
 require_once __DIR__ . '/lib/transcript_service.php';
 require_once __DIR__ . '/lib/chapter_service.php';
+require_once __DIR__ . '/lib/funding_service.php';
 
 // Generador RSS compartido usado por:
 // - feed.php para salida dinámica
@@ -335,6 +336,15 @@ function buildPodcastFeedXml(PDO $pdo, string $selfHref): string
 
     // Ivoox y otros directorios aún usan este campo para indexar etiquetas.
     writeItunesKeywords($xml, $podcast['oc_itunes_keywords'] ?? null);
+
+    // Podcasting 2.0 admite varias vías de apoyo. El texto se escribe como
+    // contenido del elemento y la URL HTTPS como atributo según el namespace.
+    foreach (loadPodcastFundingLinks($pdo, $podcastId) as $fundingLink) {
+        $xml->startElement('podcast:funding');
+        $xml->writeAttribute('url', (string) $fundingLink['url']);
+        $xml->text((string) $fundingLink['label']);
+        $xml->endElement();
+    }
 
     if (!empty($podcast['image_url'])) {
         $xml->startElement('itunes:image');

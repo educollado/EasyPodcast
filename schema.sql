@@ -31,6 +31,19 @@ CREATE TABLE IF NOT EXISTS podcast (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_podcast_slug ON podcast(slug) WHERE slug IS NOT NULL AND slug != '';
 
+-- Enlaces opcionales de donación o membresía publicados en web y RSS.
+CREATE TABLE IF NOT EXISTS podcast_funding_links (
+  id INTEGER PRIMARY KEY,
+  podcast_id INTEGER NOT NULL,
+  label TEXT NOT NULL CHECK(length(label) BETWEEN 1 AND 80),
+  url TEXT NOT NULL CHECK(length(url) BETWEEN 1 AND 2048),
+  position INTEGER NOT NULL,
+  FOREIGN KEY(podcast_id) REFERENCES podcast(id) ON DELETE CASCADE,
+  UNIQUE(podcast_id, position)
+);
+CREATE INDEX IF NOT EXISTS idx_podcast_funding_links
+ON podcast_funding_links(podcast_id, position);
+
 CREATE TABLE IF NOT EXISTS app_settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   multipodcast_enabled INTEGER NOT NULL DEFAULT 0,
@@ -254,4 +267,4 @@ END;
 
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
-PRAGMA user_version = 32;
+PRAGMA user_version = 33;

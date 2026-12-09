@@ -45,6 +45,7 @@ test('buildPodcastFeedXml publica podcast:chapters con el MIME oficial', functio
     $pdo->exec("INSERT INTO podcast (id, title, description, link) VALUES (1, 'Canal', 'Descripción', 'https://example.com')");
     $pdo->exec("INSERT INTO episodes (id, podcast_id, guid, title, content, pub_date, audio_url, audio_mime_type, audio_size_bytes, duration, status) VALUES (7, 1, 'g-7', 'Episodio', 'Texto', '2026-01-01 10:00:00', 'https://example.com/audio.mp3', 'audio/mpeg', 100, '00:02:00', 'published')");
     $pdo->exec("INSERT INTO episode_chapters (podcast_id, episode_id, start_time, title, position) VALUES (1, 7, 0, 'Inicio', 0)");
+    $pdo->exec("INSERT INTO podcast_funding_links (podcast_id, label, url, position) VALUES (1, 'Apoya & escucha', 'https://example.com/apoyo?a=1&b=2', 0)");
 
     try {
         // El feed necesita el podcast completo; usar la fila real evita avisos por
@@ -54,6 +55,7 @@ test('buildPodcastFeedXml publica podcast:chapters con el MIME oficial', functio
 
         $xml = buildPodcastFeedXml($pdo, 'https://example.com/feed.xml');
         assert_contains('<podcast:chapters url="https://example.com/chapters?episode_id=7" type="application/json+chapters"/>', $xml);
+        assert_contains('<podcast:funding url="https://example.com/apoyo?a=1&amp;b=2">Apoya &amp; escucha</podcast:funding>', $xml);
     } finally {
         if ($hadActivePodcast) {
             $GLOBALS['_active_podcast'] = $previousActivePodcast;

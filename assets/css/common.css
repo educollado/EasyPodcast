@@ -434,6 +434,27 @@ h1 a:hover { color: var(--accent); }
 
 .site-footer .footer-home-link { margin-top: .4rem; }
 
+/* Llamada de apoyo común a todas las páginas públicas del podcast. */
+.footer-funding {
+  display: grid;
+  gap: .55rem;
+  justify-items: center;
+  margin-bottom: 1rem;
+}
+
+.footer-funding-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+}
+
+.footer-funding-links a {
+  padding: .5rem .75rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+}
+
 .footer-social {
   display: flex;
   justify-content: center;

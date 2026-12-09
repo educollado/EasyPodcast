@@ -66,6 +66,7 @@ Abre **Administración > Podcast**. Los datos de esta pantalla se usan tanto en 
 - **Palabras clave (iTunes/iVoox):** términos o frases opcionales separados por comas. EasyPodcast los publica como `itunes:keywords` en el feed RSS para los directorios compatibles; usa palabras relevantes y evita repetirlas.
 - **Explícito:** indica si el contenido general del podcast es explícito.
 - **Tipo iTunes:** define si el podcast es episódico o serial.
+- **Enlaces de apoyo:** permite añadir hasta cinco opciones de donación o membresía. Cada opción necesita un texto breve y una URL HTTPS; se muestra en el pie público y se publica en el RSS mediante Podcasting 2.0.
 - **Copyright:** texto legal mostrado en el feed.
 
 ### Publicación y apariencia

@@ -221,6 +221,29 @@ function runMigrations(string $dbPath): void
         $pdo->exec('PRAGMA user_version = 32');
         $version = 32;
     }
+
+    if ($version < 33) {
+        migration_v33($pdo);
+        $pdo->exec('PRAGMA user_version = 33');
+        $version = 33;
+    }
+}
+
+/** Migración v33: enlaces de apoyo aislados y ordenados por podcast. */
+function migration_v33(PDO $pdo): void
+{
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS podcast_funding_links (
+          id INTEGER PRIMARY KEY,
+          podcast_id INTEGER NOT NULL,
+          label TEXT NOT NULL CHECK(length(label) BETWEEN 1 AND 80),
+          url TEXT NOT NULL CHECK(length(url) BETWEEN 1 AND 2048),
+          position INTEGER NOT NULL,
+          FOREIGN KEY(podcast_id) REFERENCES podcast(id) ON DELETE CASCADE,
+          UNIQUE(podcast_id, position)
+        )'
+    );
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_podcast_funding_links ON podcast_funding_links(podcast_id, position)');
 }
 
 /** Migración v32: enlaces e imágenes opcionales de capítulos enriquecidos. */

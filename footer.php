@@ -2,19 +2,35 @@
 declare(strict_types=1);
 require_once __DIR__ . '/lib/social_handler.php';
 require_once __DIR__ . '/feed_builder.php';
+require_once __DIR__ . '/lib/funding_service.php';
 $_footerDbPath = isset($dbPath) ? $dbPath : (getenv('PODCAST_DB_PATH') ?: __DIR__ . '/podcast.sqlite');
 $_footerSocial = getSocialLinks($_footerDbPath);
 $_footerIcons  = getSocialIcons();
+$_footerFundingLinks = [];
 try {
     $_footerPdo = openPodcastDatabase($_footerDbPath);
     $_footerHomeUrl = resolveApplicationHomeUrl($_footerPdo);
     $_footerShowHomeLink = !(multipodcastEnabled($_footerPdo) && activePodcast($_footerPdo) === null);
+    $_footerPodcast = activePodcast($_footerPdo);
+    if ($_footerPodcast !== null) {
+        $_footerFundingLinks = loadPodcastFundingLinks($_footerPdo, (int) $_footerPodcast['id']);
+    }
 } catch (Throwable $e) {
     $_footerHomeUrl = runtimeBaseUrl();
     $_footerShowHomeLink = true;
 }
 ?>
 <footer class="site-footer">
+  <?php if ($_footerFundingLinks !== []): ?>
+    <nav class="footer-funding" aria-label="<?= esc(__('Apoya este podcast')) ?>">
+      <strong><?= __('Apoya este podcast') ?></strong>
+      <div class="footer-funding-links">
+        <?php foreach ($_footerFundingLinks as $_fundingLink): ?>
+          <a href="<?= esc((string) $_fundingLink['url']) ?>" target="_blank" rel="noopener noreferrer"><?= esc((string) $_fundingLink['label']) ?></a>
+        <?php endforeach; ?>
+      </div>
+    </nav>
+  <?php endif; ?>
   <?php
     $_hasSocial = false;
     foreach ($_footerIcons as $_fKey => $_fData) {
