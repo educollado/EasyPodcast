@@ -40,6 +40,8 @@ jobs:
             --entrypoint php \
             easypodcast-release-test \
             -r '$required = ["zip", "exif", "gd", "pdo_sqlite", "curl", "simplexml"]; foreach ($required as $name) { if (!extension_loaded($name)) { fwrite(STDERR, "Falta extensión PHP: {$name}\n"); exit(1); } } if (!function_exists("imagewebp")) { fwrite(STDERR, "GD no soporta WebP\n"); exit(1); }'
+          # La prueba de caché necesita el directorio antes de montar el repositorio en solo lectura.
+          mkdir -p cache
           docker run --rm \
             --entrypoint php \
             --workdir /workspace \
