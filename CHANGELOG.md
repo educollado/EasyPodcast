@@ -1,6 +1,6 @@
 # Changelog
 
-## Siguiente release
+## 2.3.0
 
 - **Instalación Docker por HTTP**: la política de seguridad del navegador respeta `DISABLE_HTTPS_REDIRECT=true`, lo que permite completar el alta inicial del administrador en instalaciones locales por HTTP.
 - **Enlaces de apoyo Podcasting 2.0**: permite configurar hasta cinco opciones de donación o membresía por podcast desde el panel o la API REST, mostrarlas de forma segura en la web y publicarlas en el RSS mediante `<podcast:funding>`.
