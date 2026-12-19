@@ -44,3 +44,23 @@ test('buildContentSecurityPolicyValue: permite unsafe-inline solo cuando se soli
 
     assert_contains("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", $policy);
 });
+
+test('buildContentSecurityPolicyValue: respeta DISABLE_HTTPS_REDIRECT', function () {
+    $previous = getenv('DISABLE_HTTPS_REDIRECT');
+
+    try {
+        putenv('DISABLE_HTTPS_REDIRECT');
+        $defaultPolicy = buildContentSecurityPolicyValue('abc123');
+        assert_true(in_array('upgrade-insecure-requests', explode('; ', $defaultPolicy), true));
+
+        putenv('DISABLE_HTTPS_REDIRECT=false');
+        assert_eq($defaultPolicy, buildContentSecurityPolicyValue('abc123'));
+
+        putenv('DISABLE_HTTPS_REDIRECT=true');
+        $expected = array_diff(explode('; ', $defaultPolicy), ['upgrade-insecure-requests']);
+        assert_eq(implode('; ', $expected), buildContentSecurityPolicyValue('abc123'));
+    } finally {
+        // Restaura el entorno para que la prueba sea independiente del resto de la suite.
+        putenv($previous === false ? 'DISABLE_HTTPS_REDIRECT' : 'DISABLE_HTTPS_REDIRECT=' . $previous);
+    }
+});

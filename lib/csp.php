@@ -38,7 +38,7 @@ function cspAllowsInlineStylesForScript(?string $scriptName = null): bool
  */
 function buildContentSecurityPolicyValue(string $nonce, bool $allowInlineStyles = false): string
 {
-    return implode('; ', [
+    $directives = [
         "default-src 'self'",
         "base-uri 'self'",
         "object-src 'none'",
@@ -52,8 +52,14 @@ function buildContentSecurityPolicyValue(string $nonce, bool $allowInlineStyles 
         "script-src-attr 'none'",
         "connect-src 'self'",
         "frame-src https:",
-        "upgrade-insecure-requests",
-    ]);
+    ];
+
+    // Usa el mismo criterio que la redirección canónica para permitir instalaciones solo HTTP.
+    if (getenv('DISABLE_HTTPS_REDIRECT') !== 'true') {
+        $directives[] = 'upgrade-insecure-requests';
+    }
+
+    return implode('; ', $directives);
 }
 
 /**
