@@ -216,6 +216,54 @@ test('isImageUrlInUse: permite borrar una imagen sin referencias', function () {
     assert_true(!isImageUrlInUse($pdo, '/images/orphan.png'));
 });
 
+test('resolveLocalImagePathFromUrl: limita la resolución a imágenes del almacén', function () {
+    $root = sys_get_temp_dir() . '/ep-images-' . bin2hex(random_bytes(6));
+    mkdir($root . '/images/canal', 0755, true);
+
+    // Los ficheros de prueba solo representan rutas y extensiones. El resolvedor
+    // no necesita decodificar imágenes ni abrir una base de datos.
+    $files = [
+        '/images/cover.png',
+        '/images/canal/cover.webp',
+        '/images/.oculta.png',
+        '/images/notes.txt',
+        '/outside.png',
+    ];
+    $alias = $root . '/images/alias.png';
+    try {
+        foreach ($files as $file) {
+            file_put_contents($root . $file, 'fixture');
+        }
+
+        assert_eq(realpath($root . '/images/cover.png'), resolveLocalImagePathFromUrl('images/cover.png', $root));
+        assert_eq(realpath($root . '/images/cover.png'), resolveLocalImagePathFromUrl('./images/cover.png', $root));
+        assert_eq(realpath($root . '/images/cover.png'), resolveLocalImagePathFromUrl('/images/cover.png', $root));
+        assert_eq(
+            realpath($root . '/images/canal/cover.webp'),
+            resolveLocalImagePathFromUrl('https://example.test/canal/images/cover.webp?v=2', $root)
+        );
+        assert_null(resolveLocalImagePathFromUrl('/outside.png', $root));
+        assert_null(resolveLocalImagePathFromUrl('/images/.oculta.png', $root));
+        assert_null(resolveLocalImagePathFromUrl('/images/notes.txt', $root));
+        assert_null(resolveLocalImagePathFromUrl('/images/../outside.png', $root));
+
+        if (PHP_OS_FAMILY !== 'Windows') {
+            assert_true(symlink($root . '/outside.png', $alias));
+            assert_null(resolveLocalImagePathFromUrl('/images/alias.png', $root));
+        }
+    } finally {
+        if (is_link($alias)) {
+            unlink($alias);
+        }
+        foreach ($files as $file) {
+            unlink($root . $file);
+        }
+        rmdir($root . '/images/canal');
+        rmdir($root . '/images');
+        rmdir($root);
+    }
+});
+
 // =============================================================================
 // probeLocalAudioDuration
 // =============================================================================

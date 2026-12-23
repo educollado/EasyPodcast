@@ -1,5 +1,9 @@
 # Changelog
 
+## Siguiente release
+
+- **Seguridad al borrar episodios**. La limpieza de imágenes desde el panel y la API solo admite archivos de imagen dentro de `images/`.
+
 ## 2.3.0
 
 - **Instalación Docker por HTTP**: la política de seguridad del navegador respeta `DISABLE_HTTPS_REDIRECT=true`, lo que permite completar el alta inicial del administrador en instalaciones locales por HTTP.

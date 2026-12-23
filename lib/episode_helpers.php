@@ -568,8 +568,7 @@ function resolveEpisodeDuration(string $duration, string $audioUrl): string
 
 /**
  * Resuelve la ruta local de un fichero de imagen a partir de su URL relativa o absoluta.
- * Verifica que la ruta resuelta no escape de la raíz del proyecto (protección path traversal).
- * Devuelve null si la ruta no existe como fichero o queda fuera del proyecto.
+ * Solo devuelve ficheros de imagen admitidos dentro del directorio images/.
  */
 function resolveLocalImagePathFromUrl(string $imageUrl, ?string $applicationRoot = null): ?string
 {
@@ -578,10 +577,22 @@ function resolveLocalImagePathFromUrl(string $imageUrl, ?string $applicationRoot
         return null;
     }
 
-    $parsedPath = (string) parse_url($raw, PHP_URL_PATH);
-    $candidate = $parsedPath !== '' ? $parsedPath : $raw;
+    $path = parse_url($raw, PHP_URL_PATH);
+    if (!is_string($path) || $path === '') {
+        return null;
+    }
 
-    if ($candidate === '') {
+    // Multipodcast publica /slug/images/fichero y guarda images/slug/fichero.
+    if (preg_match('#^/([a-z0-9-]+)/images/(.+)$#', $path, $scopedImage)) {
+        $relativePath = $scopedImage[1] . '/' . $scopedImage[2];
+    } elseif (preg_match('#^(?:/|\./)?images/(.+)$#', $path, $image)) {
+        $relativePath = $image[1];
+    } else {
+        return null;
+    }
+
+    // Bloquea componentes ocultos y segmentos de navegación antes de acceder al disco.
+    if (preg_match('#(?:^|/)\.#', $relativePath) || str_contains($relativePath, '\\')) {
         return null;
     }
 
@@ -592,20 +603,23 @@ function resolveLocalImagePathFromUrl(string $imageUrl, ?string $applicationRoot
         return null;
     }
 
-    if (preg_match('#^/([a-z0-9-]+)/images/(.+)$#', $candidate, $scopedImage)) {
-        $candidate = $projectRoot . '/images/' . $scopedImage[1] . '/' . $scopedImage[2];
-    } elseif ($candidate[0] === '/') {
-        $candidate = $projectRoot . $candidate;
-    } else {
-        $candidate = $projectRoot . '/' . $candidate;
-    }
-
-    $real = realpath($candidate);
-    if ($real === false || !is_file($real)) {
+    $imagesRoot = $projectRoot . DIRECTORY_SEPARATOR . 'images';
+    if (is_link($imagesRoot)) {
         return null;
     }
 
-    if (strpos($real, $projectRoot . DIRECTORY_SEPARATOR) !== 0 && $real !== $projectRoot) {
+    // realpath() resuelve enlaces simbólicos. Valida también su destino para
+    // que un alias no permita operar sobre archivos ajenos al almacén de imágenes.
+    $prefix = $imagesRoot . DIRECTORY_SEPARATOR;
+    $real = realpath($prefix . $relativePath);
+    if ($real === false || !str_starts_with($real, $prefix) || !is_file($real)) {
+        return null;
+    }
+
+    $resolvedPath = str_replace(DIRECTORY_SEPARATOR, '/', substr($real, strlen($prefix)));
+    $extension = strtolower(pathinfo($real, PATHINFO_EXTENSION));
+    if (preg_match('#(?:^|/)\.#', $resolvedPath)
+        || !in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
         return null;
     }
 
