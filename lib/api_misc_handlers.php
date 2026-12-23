@@ -96,7 +96,7 @@ function apiFeedRegenerate(PDO $pdo): void
         writePodcastFeedFile($pdo, dirname(__DIR__) . '/feed.xml', resolveFeedSelfHref($pdo));
         writePodcastSitemapFile($pdo, dirname(__DIR__) . '/sitemap.xml');
     } catch (Throwable $e) {
-        apiError('Error al regenerar el feed: ' . $e->getMessage(), 500);
+        apiError('Error al regenerar el feed: ' . publicAppError($e, basename(__FILE__)), 500);
     }
 
     clearWebCache();

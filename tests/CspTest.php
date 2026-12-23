@@ -28,7 +28,8 @@ test('buildContentSecurityPolicyValue: exige nonce para script-src', function ()
 test('buildContentSecurityPolicyValue: style-src es estricto por defecto', function () {
     $policy = buildContentSecurityPolicyValue('abc123');
 
-    assert_contains("style-src 'self' https://fonts.googleapis.com", $policy);
+    assert_contains("style-src 'self';", $policy);
+    assert_true(!str_contains($policy, 'fonts.googleapis.com') && !str_contains($policy, 'fonts.gstatic.com'));
     assert_true(!str_contains($policy, "style-src 'self' 'unsafe-inline'"));
 });
 
@@ -42,7 +43,7 @@ test('cspAllowsInlineStylesForScript: solo relaja las pantallas con dependencias
 test('buildContentSecurityPolicyValue: permite unsafe-inline solo cuando se solicita', function () {
     $policy = buildContentSecurityPolicyValue('abc123', true);
 
-    assert_contains("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", $policy);
+    assert_contains("style-src 'self' 'unsafe-inline';", $policy);
 });
 
 test('buildContentSecurityPolicyValue: respeta DISABLE_HTTPS_REDIRECT', function () {

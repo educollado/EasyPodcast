@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.4
+
+- **Acceso administrativo**. El alta inicial exige un código de instalación, el login tiene un límite adicional por cuenta y los ficheros de intentos caducados se limpian. Cambiar la contraseña invalida las demás sesiones y las confirmaciones pendientes. Para modificar el 2FA se pide la contraseña actual.
+- **Protección del panel y la API**. El bloqueo opcional por IP usa Apache 2.4 y protege también los endpoints administrativos y de API. La guía describe cómo recuperar la IP real detrás de proxies de confianza.
+- **Caché y privacidad**. La caché web tiene límites de tamaño y caducidad. Las estadísticas conservan los recuentos sin guardar IP, agente de usuario ni referente, y las páginas usan fuentes del sistema.
+- **Validación y errores**. Los enlaces sociales se limitan a HTTP(S), las rutas internas se bloquean y los diagnósticos internos quedan en el registro del servidor.
+
 ## 2.3.3
 
 - **Verificación de contraseñas**. El login y las confirmaciones de cuenta verifican la contraseña mediante su hash. Las credenciales antiguas guardadas en texto plano requieren restablecimiento.

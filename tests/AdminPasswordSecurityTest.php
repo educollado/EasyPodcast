@@ -14,7 +14,10 @@ test('el valor almacenado no sirve para iniciar sesión, cambiar la contraseña 
     $dbPath = tempnam(sys_get_temp_dir(), 'ep-password-check-');
     assert_true(is_string($dbPath));
     $username = 'fixture-' . bin2hex(random_bytes(6));
-    $throttlePath = authThrottlePath('login', $username);
+    $previousAddress = $_SERVER['REMOTE_ADDR'] ?? null;
+    $_SERVER['REMOTE_ADDR'] = '2001:db8::' . dechex(random_int(1, 65535));
+    $userId = random_int(100000, 999999);
+    $throttlePaths = [authThrottlePath('login'), authThrottlePath('account', (string) $userId)];
     $previousMethod = $_SERVER['REQUEST_METHOD'] ?? null;
     $previousPost = $_POST;
     $previousSession = $_SESSION ?? [];
@@ -25,8 +28,8 @@ test('el valor almacenado no sirve para iniciar sesión, cambiar la contraseña 
         $pdo->exec(file_get_contents(__DIR__ . '/../schema.sql'));
         $password = 'contraseña de prueba';
         $stored = password_hash($password, PASSWORD_DEFAULT);
-        $stmt = $pdo->prepare('INSERT INTO management (id, username, password, is_global) VALUES (1, ?, ?, 1)');
-        $stmt->execute([$username, $stored]);
+        $stmt = $pdo->prepare('INSERT INTO management (id, username, password, is_global) VALUES (?, ?, ?, 1)');
+        $stmt->execute([$userId, $username, $stored]);
 
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_SESSION = ['csrf_token' => 'fixture-csrf'];
@@ -45,12 +48,12 @@ test('el valor almacenado no sirve para iniciar sesión, cambiar la contraseña 
         assert_true($login['error'] !== '');
         assert_true(!isset($_SESSION['admin_user']));
 
-        $_SESSION = ['admin_user' => $username, 'admin_user_id' => 1, 'admin_is_global' => 1, 'csrf_token' => 'fixture-csrf'];
+        $_SESSION = ['admin_user' => $username, 'admin_user_id' => $userId, 'admin_is_global' => 1, 'csrf_token' => 'fixture-csrf'];
         $_POST = ['csrf_token' => 'fixture-csrf', 'current_password' => $stored, 'new_password' => 'nueva de prueba', 'new_password_confirm' => 'nueva de prueba'];
         assert_true(loadChangePasswordData($dbPath)['error'] !== '');
         $_POST = ['csrf_token' => 'fixture-csrf', 'current_password' => $stored, 'username' => 'otro-fixture'];
         assert_true(loadAdminAccountData($dbPath)['error'] !== '');
-        $account = $pdo->query('SELECT username, password FROM management WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
+        $account = $pdo->query('SELECT username, password FROM management')->fetch(PDO::FETCH_ASSOC);
         assert_eq(['username' => $username, 'password' => $stored], $account);
     } finally {
         if ($previousMethod === null) {
@@ -60,8 +63,15 @@ test('el valor almacenado no sirve para iniciar sesión, cambiar la contraseña 
         }
         $_POST = $previousPost;
         $_SESSION = $previousSession;
-        if (is_file($throttlePath)) {
-            unlink($throttlePath);
+        if ($previousAddress === null) {
+            unset($_SERVER['REMOTE_ADDR']);
+        } else {
+            $_SERVER['REMOTE_ADDR'] = $previousAddress;
+        }
+        foreach ($throttlePaths as $path) {
+            if (is_file($path)) {
+                unlink($path);
+            }
         }
         unset($pdo);
         unlink($dbPath);

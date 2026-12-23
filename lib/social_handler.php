@@ -9,6 +9,17 @@ require_once __DIR__ . '/i18n.php';
 /** Campos de la tabla social en el orden en que se muestran. */
 const SOCIAL_FIELDS = ['blog', 'linkedin', 'mastodon', 'x', 'pixelfed', 'instagram', 'youtube', 'github', 'bluesky'];
 
+/** Admite enlaces HTTP(S) absolutos, sin credenciales ni caracteres de control. */
+function isValidSocialUrl(string $url): bool
+{
+    if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+        return false;
+    }
+    $parts = parse_url($url);
+    return is_array($parts) && in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
+        && !empty($parts['host']) && !isset($parts['user']) && !isset($parts['pass']);
+}
+
 /**
  * Devuelve el mapa de iconos SVG por clave de red social.
  *
@@ -79,7 +90,16 @@ function getSocialLinks(string $dbPath): array
         $stmt = $pdo->prepare('SELECT * FROM social WHERE podcast_id = :podcast_id LIMIT 1');
         $stmt->execute([':podcast_id' => activePodcastId($pdo)]);
         $row = $stmt->fetch();
-        return is_array($row) ? $row : [];
+        if (!is_array($row)) {
+            return [];
+        }
+        // Omite también los valores antiguos que se guardaron antes de validar esquemas.
+        foreach (SOCIAL_FIELDS as $field) {
+            if (!isValidSocialUrl((string) ($row[$field] ?? ''))) {
+                $row[$field] = '';
+            }
+        }
+        return $row;
     } catch (Throwable $e) {
         return [];
     }
@@ -132,12 +152,16 @@ function loadSocialData(string $dbPath): array
             csrf_verify();
 
             foreach ($form as $key => $_) {
+                if (isset($_POST[$key]) && !is_string($_POST[$key])) {
+                    $error = __('El valor de "%s" no es una URL válida.', $key);
+                    break;
+                }
                 $form[$key] = trim((string) ($_POST[$key] ?? ''));
             }
 
             // Validar que los valores no vacíos sean URLs válidas.
             foreach ($form as $key => $val) {
-                if ($val !== '' && filter_var($val, FILTER_VALIDATE_URL) === false) {
+                if ($val !== '' && !isValidSocialUrl($val)) {
                     $error = __('El valor de "%s" no es una URL válida.', $key);
                     break;
                 }
@@ -168,7 +192,7 @@ function loadSocialData(string $dbPath): array
     } catch (Throwable $e) {
         http_response_code(500);
         header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Error en social_management.php: ' . $e->getMessage() . "\n";
+        echo publicAppError($e, basename(__FILE__)) . "\n";
         exit;
     }
 

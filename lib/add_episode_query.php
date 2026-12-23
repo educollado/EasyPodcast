@@ -155,7 +155,7 @@ function loadAddEpisodeData(string $dbPath): array
         } else {
             http_response_code(500);
             header('Content-Type: text/plain; charset=UTF-8');
-            echo 'Error en add_episode.php: ' . $message . "\n";
+            echo publicAppError($e, basename(__FILE__)) . "\n";
             exit;
         }
     }

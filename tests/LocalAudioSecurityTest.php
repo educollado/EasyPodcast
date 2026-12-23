@@ -76,7 +76,7 @@ test('la publicación y los permisos limitan el tracking, la vista previa y el a
         assert_null(getEpisodeInfo($pdo, 11));
         assert_null(getEpisodeAudioUrl($pdo, 11));
 
-        $_SESSION = ['admin_user' => 'editor', 'admin_user_id' => 1];
+        establishAdminSession(['username' => 'editor', 'id' => 1, 'password' => 'fixture']);
         assert_true(adminCanPreviewPodcasts($pdo, [2]));
         assert_true(!adminCanPreviewPodcasts($pdo, [1]));
         assert_true(!canServeLocalAudio($pdo, 'privado.mp3'));

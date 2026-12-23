@@ -5,6 +5,7 @@ declare(strict_types=1);
 const AUTH_THROTTLE_WINDOW_SECONDS = 900;
 const AUTH_THROTTLE_BLOCK_SECONDS = 900;
 const AUTH_THROTTLE_MAX_ATTEMPTS = 5;
+const AUTH_THROTTLE_ACCOUNT_ATTEMPTS = 20;
 
 /**
  * Devuelve la IP cliente más fiable disponible.
@@ -32,9 +33,11 @@ function authThrottleDirectory(): string
  */
 function authThrottlePath(string $kind, string $identity = ''): string
 {
-    $normalizedIdentity = strtolower(trim($identity));
-    $key = $kind . '|' . authClientAddress() . '|' . $normalizedIdentity;
-    return authThrottleDirectory() . '/' . hash('sha256', $key) . '.json';
+    // Los intentos anónimos ocupan un conjunto acotado de ficheros, sin
+    // crear un fichero por cada nombre o dirección nueva.
+    $account = in_array($kind, ['account', 'totp', 'reauth'], true);
+    $key = hash('sha256', $kind . '|' . ($account ? strtolower(trim($identity)) : authClientAddress()));
+    return authThrottleDirectory() . '/' . ($account ? $key : substr($key, 0, 3)) . '.json';
 }
 
 /**
@@ -90,6 +93,39 @@ function authSaveThrottleRecord(string $path, array $record): void
  * @return T
  */
 function authMutateThrottleRecord(string $path, callable $callback): mixed
+{
+    $directory = dirname(__DIR__) . '/cache/security';
+    if (dirname($path) !== $directory) {
+        return authMutateThrottleFile($path, $callback);
+    }
+
+    // La limpieza y las escrituras tienen el mismo bloqueo de directorio.
+    // Así no se borra un fichero que otra petición acaba de abrir.
+    $lock = @fopen($directory . '/.lock', 'c+');
+    if ($lock === false || !flock($lock, LOCK_EX)) {
+        if (is_resource($lock)) {
+            fclose($lock);
+        }
+        return authMutateThrottleFile($path, $callback);
+    }
+    try {
+        $marker = $directory . '/.pruned';
+        $now = time();
+        if ((int) @filemtime($marker) < $now - 3600 && @touch($marker, $now)) {
+            foreach (glob($directory . '/*.json') ?: [] as $entry) {
+                if ((int) @filemtime($entry) < $now - AUTH_THROTTLE_WINDOW_SECONDS - AUTH_THROTTLE_BLOCK_SECONDS) {
+                    @unlink($entry);
+                }
+            }
+        }
+        return authMutateThrottleFile($path, $callback);
+    } finally {
+        fclose($lock);
+    }
+}
+
+/** Aplica la mutación atómica a un fichero de intentos. */
+function authMutateThrottleFile(string $path, callable $callback): mixed
 {
     $handle = @fopen($path, 'c+');
     if ($handle === false || !@flock($handle, LOCK_EX)) {
@@ -178,7 +214,7 @@ function authGetThrottleState(string $kind, string $identity = ''): array
 function authReserveAttempt(string $kind, string $identity = ''): array
 {
     $path = authThrottlePath($kind, $identity);
-    return authReserveAttemptAtPath($path);
+    return authReserveAttemptAtPath($path, limit: $kind === 'account' ? AUTH_THROTTLE_ACCOUNT_ATTEMPTS : AUTH_THROTTLE_MAX_ATTEMPTS);
 }
 
 /**
@@ -186,11 +222,11 @@ function authReserveAttempt(string $kind, string $identity = ''): array
  *
  * @return array{blocked:bool,retry_after:int}
  */
-function authReserveAttemptAtPath(string $path, ?int $now = null): array
+function authReserveAttemptAtPath(string $path, ?int $now = null, int $limit = AUTH_THROTTLE_MAX_ATTEMPTS): array
 {
     $now = $now ?? time();
 
-    return authMutateThrottleRecord($path, static function (array $record) use ($now): array {
+    return authMutateThrottleRecord($path, static function (array $record) use ($now, $limit): array {
         $record['attempts'] = authPruneAttempts($record['attempts'], $now);
         if ($record['blocked_until'] > $now) {
             return [
@@ -204,7 +240,7 @@ function authReserveAttemptAtPath(string $path, ?int $now = null): array
 
         $record['blocked_until'] = 0;
         $record['attempts'][] = $now;
-        if (count($record['attempts']) >= AUTH_THROTTLE_MAX_ATTEMPTS) {
+        if (count($record['attempts']) >= $limit) {
             $record['blocked_until'] = $now + AUTH_THROTTLE_BLOCK_SECONDS;
         }
 

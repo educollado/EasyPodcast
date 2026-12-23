@@ -1,6 +1,6 @@
 # EasyPodcast
 
-[![Versión](https://img.shields.io/badge/versión-2.3.3-blue)](https://github.com/educollado/EasyPodcast/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-2.3.4-blue)](https://github.com/educollado/EasyPodcast/releases/latest)
 [![PHP](https://img.shields.io/badge/PHP-8%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker&logoColor=white)](https://github.com/educollado/EasyPodcast/pkgs/container/easypodcast)
@@ -45,7 +45,7 @@ La forma más sencilla de instalar EasyPodcast: un único archivo PHP que descar
    - **Directorio** — comprueba si el directorio está limpio.
    - **Instalación** — descarga y extrae la última release de EasyPodcast y crea la base de datos.
 
-4. Al finalizar serás redirigido al panel de administración (`/admin.php`).
+4. Al finalizar serás redirigido al panel de administración (`/admin.php`). El alta del primer administrador requiere el [código de instalación configurado en PHP](SERVIDORES_WEB.md#alta-inicial-y-proxies-de-confianza).
 
 > **Seguridad:** el instalador intenta borrarse a sí mismo al completarse. Si no pudo eliminarse, **borra `instalar.php` manualmente** antes de usar la aplicación.
 
@@ -72,7 +72,7 @@ chmod 664 podcast.sqlite feed.xml favicon.ico
 
 **4. Primer acceso**
 
-Abre `/admin.php`, crea el administrador y configura el canal en `Gestión del Podcast`.
+Configura [`PODCAST_SETUP_TOKEN` en el entorno de PHP](SERVIDORES_WEB.md#alta-inicial-y-proxies-de-confianza). Abre `/admin.php`, introduce el código para crear el administrador y configura el canal en **Gestión del Podcast**.
 
 **5. Comprobaciones**
 
@@ -91,10 +91,11 @@ Abre `/admin.php`, crea el administrador y configura el canal en `Gestión del P
 ```bash
 # Descargar el compose y levantar
 curl -O https://github.com/educollado/EasyPodcast/releases/latest/download/docker-compose.yml
+export PODCAST_SETUP_TOKEN="$(openssl rand -hex 32)"
 docker compose up -d
 ```
 
-Abre `http://localhost:8080/admin.php` y crea el primer administrador. La base de datos se inicializa automáticamente.
+Abre `http://localhost:8080/admin.php` y crea el primer administrador con el código de `PODCAST_SETUP_TOKEN`. La base de datos se inicializa automáticamente. Tras completar el alta, retira el código de la configuración. Las instalaciones con una cuenta creada pueden seguir usando su login habitual.
 
 O con `docker run`:
 
@@ -104,6 +105,7 @@ docker run -d \
   -p 8080:80 \
   -e PODCAST_DB_PATH=/var/lib/easypodcast/podcast.sqlite \
   -e PODCAST_BACKUP_DIR=/var/lib/easypodcast/backups \
+  -e PODCAST_SETUP_TOKEN \
   -v $(pwd)/data/db:/var/lib/easypodcast \
   -v $(pwd)/data/audios:/var/www/html/audios \
   -v $(pwd)/data/images:/var/www/html/images \

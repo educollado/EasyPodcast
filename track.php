@@ -41,11 +41,6 @@ try {
         exit;
     }
 
-    // Registrar la accion
-    $ipAddress = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
-    $referer = $_SERVER['HTTP_REFERER'] ?? null;
-
     // Validar action
     if (!in_array($action, ['download', 'play', 'feed'], true)) {
         $action = 'download';
@@ -57,10 +52,7 @@ try {
             $episodeInfo['id'],
             $episodeInfo['guid'],
             $episodeInfo['title'],
-            $ipAddress,
-            $action,
-            $userAgent,
-            $referer
+            $action
         );
     }
 
@@ -86,7 +78,7 @@ try {
     if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
         header('Content-Type: application/json');
         http_response_code(500);
-        echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
+        echo json_encode(['ok' => false, 'error' => __('Error interno.')]);
     } else {
         http_response_code(500);
     }

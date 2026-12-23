@@ -132,7 +132,7 @@ function loadStatsData(string $dbPath): array
         $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         extract(getStatsOverview($pdo), EXTR_OVERWRITE);
     } catch (Throwable $e) {
-        $error = __('Error al cargar estadísticas: %s', $e->getMessage());
+        $error = __('Error al cargar estadísticas: %s', publicAppError($e, basename(__FILE__)));
     }
 
     extract(getCacheStatsData($dbPath), EXTR_OVERWRITE);

@@ -2,9 +2,16 @@
 
 declare(strict_types=1);
 
+/** Vincula cada sesión a la contraseña y al segundo factor vigentes. */
+function adminCredentialStamp(array $user): string
+{
+    return hash('sha256', (string) $user['password'] . "\0" . (string) ($user['totp_secret'] ?? ''));
+}
+
 /** Guarda en sesión la identidad y el alcance administrativo de una cuenta. */
 function establishAdminSession(array $user): void
 {
+    $_SESSION['admin_credential_stamp'] = adminCredentialStamp($user);
     $_SESSION['admin_user'] = (string) $user['username'];
     $_SESSION['admin_user_id'] = (int) $user['id'];
     $_SESSION['admin_is_global'] = (int) ($user['is_global'] ?? 0);
@@ -18,12 +25,13 @@ function refreshAdminSession(PDO $pdo): bool
     if ($username === '') {
         return false;
     }
-    $stmt = $pdo->prepare('SELECT id, username, is_global, is_active FROM management WHERE username = :username LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, username, password, totp_secret, is_global, is_active FROM management WHERE username = :username LIMIT 1');
     $stmt->execute([':username' => $username]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
     $sessionId = adminSessionUserId();
     if (!$user || (int) ($user['is_active'] ?? 1) !== 1
-        || ($sessionId > 0 && $sessionId !== (int) $user['id'])) {
+        || $sessionId !== (int) $user['id']
+        || !hash_equals(adminCredentialStamp($user), (string) ($_SESSION['admin_credential_stamp'] ?? ''))) {
         $_SESSION = [];
         return false;
     }
@@ -36,9 +44,7 @@ function refreshAdminSession(PDO $pdo): bool
 
 function adminSessionIsGlobal(): bool
 {
-    // Compatibilidad con sesiones creadas antes de introducir roles: las
-    // cuentas preexistentes se migran como administradoras globales.
-    return (int) ($_SESSION['admin_is_global'] ?? 1) === 1;
+    return (int) ($_SESSION['admin_is_global'] ?? 0) === 1;
 }
 
 function adminSessionUserId(): int

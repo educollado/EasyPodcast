@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/access_control.php';
 
 /**
  * Procesa el cambio de contraseña del usuario en sesión.
@@ -46,7 +47,7 @@ function loadChangePasswordData(string $dbPath): array
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 
-        $stmt = $pdo->prepare('SELECT id, password FROM management WHERE username = :u LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, password, totp_secret FROM management WHERE username = :u LIMIT 1');
         $stmt->execute([':u' => $username]);
         $row = $stmt->fetch();
 
@@ -65,17 +66,24 @@ function loadChangePasswordData(string $dbPath): array
         $upd = $pdo->prepare(
             "UPDATE management SET password = :p, updated_at = datetime('now') WHERE id = :id AND password = :verified"
         );
-        $upd->execute([':p' => password_hash($new, PASSWORD_DEFAULT), ':id' => (int) $row['id'], ':verified' => $stored]);
+        $newHash = password_hash($new, PASSWORD_DEFAULT);
+        $upd->execute([':p' => $newHash, ':id' => (int) $row['id'], ':verified' => $stored]);
         if ($upd->rowCount() !== 1) {
             $error = __('La contraseña actual no es correcta.');
             return compact('error', 'notice');
         }
 
+        // Conserva esta sesión y deja inválidas las demás.
+        $row['password'] = $newHash;
+        $_SESSION['admin_credential_stamp'] = adminCredentialStamp($row);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
         $notice = __('Contraseña actualizada correctamente.');
     } catch (Throwable $e) {
         http_response_code(500);
         header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Error en change_password.php: ' . $e->getMessage() . "\n";
+        echo publicAppError($e, basename(__FILE__)) . "\n";
         exit;
     }
 

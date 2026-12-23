@@ -52,16 +52,17 @@ test('actualiza solo su bloque de htaccess y permite retirar el bloqueo', functi
         writeAdminIpEntries($path, ['31.24.120.43', '192.0.64.0/18', '2a01:a940:406::/48']);
         $contents = (string) file_get_contents($path);
         assert_contains('RewriteRule ^feed\\.xml$ feed.php [L]', $contents);
-        assert_contains('<Files "admin.php">', $contents);
-        assert_contains('Deny from all', $contents);
-        assert_contains('Allow from 192.0.64.0/18', $contents);
+        assert_contains('<FilesMatch', $contents);
+        assert_contains('backups|cache_management', $contents);
+        assert_contains('api(?:/|$)#', $contents);
+        assert_contains('Require ip 31.24.120.43 192.0.64.0/18', $contents);
         assert_eq(['31.24.120.43', '192.0.64.0/18', '2a01:a940:406::/48'], readAdminIpEntries($path));
 
         writeAdminIpEntries($path, ['2001:db8::1']);
         $contents = (string) file_get_contents($path);
         assert_true(substr_count($contents, ADMIN_IP_BLOCK_START) === 1);
         assert_true(!str_contains($contents, '31.24.120.43'));
-        assert_contains('Allow from 2001:db8::1', $contents);
+        assert_contains('Require ip 2001:db8::1', $contents);
 
         writeAdminIpEntries($path, []);
         $contents = (string) file_get_contents($path);

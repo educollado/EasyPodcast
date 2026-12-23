@@ -484,7 +484,7 @@ function loadPodcastManagementData(string $dbPath): array
     } catch (Throwable $e) {
         http_response_code(500);
         header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Error en podcast_management.php: ' . $e->getMessage() . "\n";
+        echo publicAppError($e, basename(__FILE__)) . "\n";
         exit;
     }
 

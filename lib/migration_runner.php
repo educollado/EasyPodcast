@@ -242,6 +242,17 @@ function runMigrations(string $dbPath): void
             throw $e;
         }
     }
+    if ($version < 35) {
+        migration_v35($pdo);
+        $pdo->exec('PRAGMA user_version = 35');
+    }
+}
+
+/** Retira identificadores de los eventos antiguos sin modificar los recuentos. */
+function migration_v35(PDO $pdo): void
+{
+    $pdo->exec("UPDATE estadisticas SET ip_address = '', user_agent = NULL, referer = NULL
+        WHERE ip_address != '' OR user_agent IS NOT NULL OR referer IS NOT NULL");
 }
 
 /** Migración v34: conserva la identidad y los propietarios históricos de los audios. */

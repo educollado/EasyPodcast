@@ -200,7 +200,7 @@ function loadEpisodesManagementData(string $dbPath, int $requestedPage, int $req
     } catch (Throwable $e) {
         http_response_code(500);
         header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Error en episodes_management.php: ' . $e->getMessage() . "\n";
+        echo publicAppError($e, basename(__FILE__)) . "\n";
         exit;
     }
 

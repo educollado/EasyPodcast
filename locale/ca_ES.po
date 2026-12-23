@@ -2788,3 +2788,15 @@ msgstr "Dona suport a aquest pòdcast"
 
 msgid "El audio local no pertenece al podcast activo."
 msgstr "L’àudio local no pertany al pòdcast actiu."
+
+msgid "Código de instalación"
+msgstr "Codi d’instal·lació"
+
+msgid "Configura e introduce un código de instalación válido."
+msgstr "Configura i introdueix un codi d’instal·lació vàlid."
+
+msgid "Error interno."
+msgstr "Error intern."
+
+msgid "Bloqueo por IP del panel y la API"
+msgstr "Bloqueig per IP del tauler i de l’API"

@@ -142,7 +142,7 @@ function loadEpisodeData(string $dbPath, string $year, string $month, string $sl
             $httpStatus = 404;
         }
     } catch (Throwable $e) {
-        $error = __('No se pudo cargar el capítulo: %s', $e->getMessage());
+        $error = __('No se pudo cargar el capítulo: %s', publicAppError($e, basename(__FILE__)));
         $httpStatus = 500;
     }
 

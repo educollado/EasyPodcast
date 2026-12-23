@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/podcast_context.php';
 
+const WEB_CACHE_MAX_FILES = 256;
+const WEB_CACHE_MAX_BODY_BYTES = 262144;
+const WEB_CACHE_TTL = 3600;
+
 /**
  * Devuelve la ruta absoluta del directorio de caché pública (<raíz>/cache).
  */
@@ -83,6 +87,13 @@ function webCacheFilePath(): string
     return cacheDirectoryPath() . '/' . hash('sha256', $key) . '.cache';
 }
 
+/** Las consultas arbitrarias se atienden sin persistir variantes de caché. */
+function webCacheRequestAllowed(): bool
+{
+    $query = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_QUERY);
+    return $query === '' || preg_match('/^page=[1-9][0-9]{0,5}$/D', $query) === 1;
+}
+
 /**
  * Sirve la respuesta cacheada si la request es GET y la caché está habilitada.
  * Añade la cabecera X-EasyPodcast-Cache: HIT para identificar hits de caché.
@@ -93,12 +104,13 @@ function tryServeWebCache(string $dbPath, string $contentType): bool
     if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
         return false;
     }
-    if (!isWebCacheEnabled($dbPath)) {
+    if (!webCacheRequestAllowed() || !isWebCacheEnabled($dbPath)) {
         return false;
     }
 
     $cachePath = webCacheFilePath();
-    if (!is_file($cachePath)) {
+    if (!is_file($cachePath) || (int) @filemtime($cachePath) <= time() - WEB_CACHE_TTL
+        || (int) @filesize($cachePath) > WEB_CACHE_MAX_BODY_BYTES) {
         return false;
     }
 
@@ -122,7 +134,8 @@ function tryServeWebCache(string $dbPath, string $contentType): bool
  */
 function storeWebCache(string $dbPath, string $body): void
 {
-    if ($body === '' || strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
+    if ($body === '' || strlen($body) > WEB_CACHE_MAX_BODY_BYTES
+        || strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET' || !webCacheRequestAllowed()) {
         return;
     }
     $statusCode = (int) http_response_code();
@@ -136,17 +149,43 @@ function storeWebCache(string $dbPath, string $body): void
         return;
     }
 
-    $cachePath = webCacheFilePath();
-    try {
-        $tmpPath = $cachePath . '.tmp-' . bin2hex(random_bytes(4));
-    } catch (Throwable $e) {
-        $tmpPath = $cachePath . '.tmp-' . (string) mt_rand(100000, 999999);
-    }
-    if (@file_put_contents($tmpPath, $body) === false) {
+    $dir = cacheDirectoryPath();
+    $lock = @fopen($dir . '/.web-cache.lock', 'c+');
+    if ($lock === false) {
         return;
     }
-
-    @rename($tmpPath, $cachePath);
+    try {
+        if (!flock($lock, LOCK_EX)) {
+            return;
+        }
+        $cachePath = webCacheFilePath();
+        $cutoff = time() - WEB_CACHE_TTL;
+        $files = [];
+        foreach (glob($dir . '/*.cache') ?: [] as $file) {
+            $modified = (int) @filemtime($file);
+            if (($modified <= $cutoff || (int) @filesize($file) > WEB_CACHE_MAX_BODY_BYTES) && @unlink($file)) {
+                continue;
+            }
+            $files[$file] = $modified;
+        }
+        asort($files);
+        unset($files[$cachePath]);
+        foreach (array_slice(array_keys($files), 0, max(0, count($files) - WEB_CACHE_MAX_FILES + 1)) as $oldest) {
+            if (!@unlink($oldest)) {
+                return;
+            }
+        }
+        // Todas las escrituras pasan por el mismo candado y fichero temporal.
+        $tmpPath = $dir . '/.web-cache.pending';
+        if (@file_put_contents($tmpPath, $body) === strlen($body)) {
+            @rename($tmpPath, $cachePath);
+        }
+        if (is_file($tmpPath)) {
+            @unlink($tmpPath);
+        }
+    } finally {
+        fclose($lock);
+    }
 }
 
 /**
@@ -187,21 +226,27 @@ function clearWebCache(): bool
         return true;
     }
 
-    $ok = true;
-    $entries = @scandir($dir);
-    if (!is_array($entries)) {
+    $lock = @fopen($dir . '/.web-cache.lock', 'c+');
+    if ($lock === false) {
         return false;
     }
 
-    foreach ($entries as $entry) {
-        if ($entry === '.' || $entry === '..') {
-            continue;
+    try {
+        if (!flock($lock, LOCK_EX)) {
+            return false;
         }
-        $path = $dir . '/' . $entry;
-        if (is_file($path) && !@unlink($path)) {
-            $ok = false;
+        $files = glob($dir . '/*.cache*');
+        if ($files === false) {
+            return false;
         }
+        $ok = true;
+        foreach (array_merge($files, [$dir . '/.web-cache.pending']) as $path) {
+            if (is_file($path) && !@unlink($path)) {
+                $ok = false;
+            }
+        }
+        return $ok;
+    } finally {
+        fclose($lock);
     }
-
-    return $ok;
 }

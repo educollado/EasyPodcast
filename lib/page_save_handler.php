@@ -16,7 +16,7 @@ const PAGE_RESERVED_SLUGS = ['admin', 'feed', 'search', 'track', 'transcript', '
 function ensurePageParentIsValid(?int $parentId, ?int $editId): void
 {
     if ($editId !== null && $parentId !== null && $parentId === $editId) {
-        throw new RuntimeException(__('Una página no puede ser su propia página padre.'));
+        throw new UserFacingError(__('Una página no puede ser su propia página padre.'));
     }
 }
 
@@ -89,13 +89,13 @@ function savePage(PDO $pdo, array $form, ?int $editId): void
         $parentStmt->execute([$parentId, $podcastId]);
         $parentRow = $parentStmt->fetch(PDO::FETCH_ASSOC);
         if (!$parentRow) {
-            throw new RuntimeException(__('La página padre seleccionada no existe.'));
+            throw new UserFacingError(__('La página padre seleccionada no existe.'));
         }
         $fullPath = $parentRow['slug'] . '/' . $slug;
     } else {
         $fullPath = $slug;
         if (in_array($slug, PAGE_RESERVED_SLUGS, true)) {
-            throw new RuntimeException(__('El slug "%s" es una ruta reservada del sistema.', $slug));
+            throw new UserFacingError(__('El slug "%s" es una ruta reservada del sistema.', $slug));
         }
     }
 
@@ -108,7 +108,7 @@ function savePage(PDO $pdo, array $form, ?int $editId): void
         $uniqueStmt->execute([$podcastId, $fullPath]);
     }
     if ($uniqueStmt->fetch()) {
-        throw new RuntimeException(__('Ya existe una página con la ruta "%s".', $fullPath));
+        throw new UserFacingError(__('Ya existe una página con la ruta "%s".', $fullPath));
     }
 
     $now = date('Y-m-d H:i:s');
@@ -236,7 +236,7 @@ function loadPagesManagementData(string $dbPath): array
         }
         $result['pagesList'] = $list;
     } catch (Throwable $e) {
-        $result['error'] = __('Error al cargar las páginas: %s', $e->getMessage());
+        $result['error'] = __('Error al cargar las páginas: %s', publicAppError($e, basename(__FILE__)));
     }
 
     return $result;
@@ -322,7 +322,7 @@ function loadAddPageData(string $dbPath): array
                     $result['form'] = defaultPageForm();
                 }
             } catch (RuntimeException $e) {
-                $result['error']         = $e->getMessage();
+                $result['error']         = publicAppError($e, basename(__FILE__));
                 $result['form']          = $validated['form'];
                 $result['isEditing']     = $editId !== null;
                 $result['editingPageId'] = $editId;
@@ -345,7 +345,7 @@ function loadAddPageData(string $dbPath): array
             }
         }
     } catch (Throwable $e) {
-        $result['error'] = __('Error interno: %s', $e->getMessage());
+        $result['error'] = __('Error interno: %s', publicAppError($e, basename(__FILE__)));
     }
 
     return $result;

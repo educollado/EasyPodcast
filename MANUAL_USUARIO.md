@@ -195,7 +195,7 @@ Abre **Administración > Estadísticas** para consultar:
 
 Las estadísticas de actividad se organizan en:
 
-- **Diario:** eventos recientes de hasta siete días, con fecha, capítulo, tipo e IP.
+- **Diario:** eventos recientes de hasta siete días, con fecha, capítulo y tipo. EasyPodcast no guarda la IP, el agente de usuario ni el referente en sus estadísticas.
 - **Mensual:** acumulados por mes, con filtro por año.
 - **Anual:** acumulados por año.
 - **Resumen:** total de descargas y reproducciones por capítulo.
@@ -260,9 +260,9 @@ Abre **Contraseña**, introduce la contraseña actual y la nueva siguiendo las i
 
 Cada código de recuperación se usa una sola vez. Puedes regenerarlos o desactivar 2FA confirmando la operación con tu contraseña. En el acceso es posible recordar un dispositivo durante siete días.
 
-### Restringir el acceso a `admin.php` por IP
+### Restringir el acceso al panel y a la API por IP
 
-El administrador global puede abrir **Multipodcast > Seguridad** para permitir el acceso a `admin.php` únicamente desde determinadas direcciones IPv4, IPv6 o rangos CIDR. El bloqueo está deshabilitado por defecto y debe habilitarse expresamente en dos pasos. Antes de confirmar, incluye siempre la IP desde la que administras EasyPodcast: una configuración incorrecta puede dejarte sin acceso al panel.
+El administrador global puede abrir **Multipodcast > Seguridad** para permitir el acceso al panel y a la API desde determinadas direcciones IPv4, IPv6 o rangos CIDR. El bloqueo está deshabilitado por defecto y se habilita en dos pasos. Incluye la IP desde la que administras EasyPodcast y las direcciones de tus clientes API autorizados.
 
 La activación es voluntaria y queda bajo la responsabilidad del usuario. Después de pulsar **Habilitar bloqueo**, revisa el aviso rojo y pulsa **Estoy seguro** únicamente si has comprobado la lista.
 
@@ -281,7 +281,7 @@ Si ya no puedes abrir `admin.php`, accede a los archivos del servidor mediante S
 # END EasyPodcast: bloqueo por IP de admin.php
 ```
 
-Guarda `.htaccess` sin modificar las demás reglas y vuelve a abrir `admin.php`. Al retirar ese bloque, la restricción por IP queda deshabilitada. Si había varias líneas `Allow from`, debes eliminar también todas ellas como parte del mismo bloque.
+Guarda `.htaccess` sin modificar las demás reglas y vuelve a abrir `admin.php`. Retira el bloque completo, incluidas todas las directivas entre los dos marcadores.
 
 ### Usuarios de podcast
 

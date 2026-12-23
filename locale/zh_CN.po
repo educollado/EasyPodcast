@@ -3280,3 +3280,15 @@ msgstr "支持此播客"
 
 msgid "El audio local no pertenece al podcast activo."
 msgstr "本地音频不属于当前播客。"
+
+msgid "Código de instalación"
+msgstr "安装代码"
+
+msgid "Configura e introduce un código de instalación válido."
+msgstr "请配置并输入有效的安装代码。"
+
+msgid "Error interno."
+msgstr "内部错误。"
+
+msgid "Bloqueo por IP del panel y la API"
+msgstr "管理面板和 API 的 IP 限制"

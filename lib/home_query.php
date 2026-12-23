@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/scheduler.php';
+require_once __DIR__ . '/i18n.php';
 
 /**
  * Carga los datos de la portada: podcast, episodios publicados paginados y metadatos de paginación.
@@ -63,7 +64,7 @@ function loadHomeData(string $dbPath, int $requestedPage): array
         $stmt->execute();
         $episodes = $stmt->fetchAll();
     } catch (Throwable $e) {
-        $error = 'No se pudo cargar la portada: ' . $e->getMessage();
+        $error = 'No se pudo cargar la portada: ' . publicAppError($e, basename(__FILE__));
     }
 
     return compact('podcast', 'episodes', 'page', 'perPage', 'totalEpisodes', 'totalPages', 'error');

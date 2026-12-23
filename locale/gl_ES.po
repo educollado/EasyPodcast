@@ -2788,3 +2788,15 @@ msgstr "Apoia este podcast"
 
 msgid "El audio local no pertenece al podcast activo."
 msgstr "O audio local non pertence ao podcast activo."
+
+msgid "Código de instalación"
+msgstr "Código de instalación"
+
+msgid "Configura e introduce un código de instalación válido."
+msgstr "Configura e introduce un código de instalación válido."
+
+msgid "Error interno."
+msgstr "Erro interno."
+
+msgid "Bloqueo por IP del panel y la API"
+msgstr "Bloqueo por IP do panel e da API"

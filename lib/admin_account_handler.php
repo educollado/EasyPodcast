@@ -19,7 +19,7 @@ function loadAdminAccountData(string $dbPath): array
     $notice = '';
     $userId = adminSessionUserId();
     $stmt = $pdo->prepare(
-        'SELECT id, username, password, first_name, last_name, email
+        'SELECT id, username, password, totp_secret, first_name, last_name, email
            FROM management WHERE id = :id AND is_global = 1 LIMIT 1'
     );
     $stmt->execute([':id' => $userId]);
@@ -107,6 +107,8 @@ function loadAdminAccountData(string $dbPath): array
         }
         establishAdminSession([
             'id' => $userId,
+            'password' => $storedPassword,
+            'totp_secret' => $account['totp_secret'],
             'username' => $form['username'],
             'is_global' => 1,
             'podcast_ids' => [],

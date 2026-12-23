@@ -88,3 +88,19 @@ function i18n_unquote(string $s): string
     }
     return stripcslashes($s);
 }
+
+
+/** Distingue los mensajes preparados para la interfaz de los errores internos. */
+class UserFacingError extends RuntimeException
+{
+}
+
+/** Guarda el diagnóstico en el servidor y devuelve un mensaje apto para la respuesta. */
+function publicAppError(Throwable $error, string $context): string
+{
+    if ($error instanceof UserFacingError) {
+        return $error->getMessage();
+    }
+    error_log($context . ': ' . $error->getMessage());
+    return __('Error interno.');
+}

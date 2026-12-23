@@ -141,14 +141,14 @@ function streamZipPart(array $partFiles, string $downloadName, string $zipRoot):
 {
     $tmpZipPath = tempnam(sys_get_temp_dir(), 'easy_podcast_part_');
     if ($tmpZipPath === false) {
-        throw new RuntimeException(__('No se pudo preparar el archivo temporal para exportar.'));
+        throw new UserFacingError(__('No se pudo preparar el archivo temporal para exportar.'));
     }
 
     $zip = new ZipArchive();
     $openResult = $zip->open($tmpZipPath, ZipArchive::OVERWRITE);
     if ($openResult !== true) {
         @unlink($tmpZipPath);
-        throw new RuntimeException(__('No se pudo crear el archivo ZIP de exportación.'));
+        throw new UserFacingError(__('No se pudo crear el archivo ZIP de exportación.'));
     }
 
     $zip->addEmptyDir($zipRoot);
@@ -163,7 +163,7 @@ function streamZipPart(array $partFiles, string $downloadName, string $zipRoot):
 
     if ($filesAdded === 0) {
         @unlink($tmpZipPath);
-        throw new RuntimeException(__('No hay archivos para exportar en esta parte.'));
+        throw new UserFacingError(__('No hay archivos para exportar en esta parte.'));
     }
 
     header('Content-Type: application/zip');
@@ -335,7 +335,7 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
     $zip = new ZipArchive();
     $openResult = $zip->open($uploadedPath);
     if ($openResult !== true) {
-        throw new RuntimeException(__('No se pudo abrir el ZIP para importar ficheros.'));
+        throw new UserFacingError(__('No se pudo abrir el ZIP para importar ficheros.'));
     }
 
     $writtenFiles = 0;
@@ -345,7 +345,7 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
 
     if ($zip->numFiles > MEDIA_IMPORT_MAX_FILES) {
         $zip->close();
-        throw new RuntimeException(__('El ZIP supera el máximo de %d entradas.', MEDIA_IMPORT_MAX_FILES));
+        throw new UserFacingError(__('El ZIP supera el máximo de %d entradas.', MEDIA_IMPORT_MAX_FILES));
     }
 
     for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -360,7 +360,7 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
 
         if (str_contains($entryName, "\0")) {
             $zip->close();
-            throw new RuntimeException(__('El ZIP contiene rutas no permitidas.'));
+            throw new UserFacingError(__('El ZIP contiene rutas no permitidas.'));
         }
 
         // Mantiene compatibilidad con ZIP que incluyan README o metadatos del
@@ -369,7 +369,7 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
         $pathSegments = explode('/', rtrim($entryName, '/'));
         if (in_array('.', $pathSegments, true) || in_array('..', $pathSegments, true)) {
             $zip->close();
-            throw new RuntimeException(__('El ZIP contiene rutas no permitidas.'));
+            throw new UserFacingError(__('El ZIP contiene rutas no permitidas.'));
         }
         if (!in_array($pathSegments[0] ?? '', ['images', 'audios'], true)) {
             continue;
@@ -385,7 +385,7 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
         );
         if ($validationError !== '') {
             $zip->close();
-            throw new RuntimeException($validationError);
+            throw new UserFacingError($validationError);
         }
         $totalUncompressedBytes += $entrySize;
         $foundValidEntries++;
@@ -398,7 +398,7 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
             if (!is_dir($dirPath)) {
                 if (!mkdir($dirPath, 0755, true) && !is_dir($dirPath)) {
                     $zip->close();
-                    throw new RuntimeException(__('No se pudo crear un directorio durante la importación.'));
+                    throw new UserFacingError(__('No se pudo crear un directorio durante la importación.'));
                 }
                 $createdDirs++;
             }
@@ -408,7 +408,7 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
         $parentDir = dirname($targetPath);
         if (!is_dir($parentDir) && !mkdir($parentDir, 0755, true) && !is_dir($parentDir)) {
             $zip->close();
-            throw new RuntimeException(__('No se pudo preparar directorios para extraer ficheros.'));
+            throw new UserFacingError(__('No se pudo preparar directorios para extraer ficheros.'));
         }
 
         $mediaRoot = realpath($projectRoot . '/' . explode('/', $entryName, 2)[0]);
@@ -419,20 +419,20 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
             || ($realParent !== $mediaRoot && !str_starts_with($realParent, $mediaRoot . DIRECTORY_SEPARATOR))
         ) {
             $zip->close();
-            throw new RuntimeException(__('El ZIP intenta escribir fuera del directorio multimedia permitido.'));
+            throw new UserFacingError(__('El ZIP intenta escribir fuera del directorio multimedia permitido.'));
         }
 
         $stream = $zip->getStream((string) $entryStat['name']);
         if ($stream === false) {
             $zip->close();
-            throw new RuntimeException(__('No se pudo leer un fichero dentro del ZIP.'));
+            throw new UserFacingError(__('No se pudo leer un fichero dentro del ZIP.'));
         }
         $temporaryPath = $parentDir . '/.' . basename($targetPath) . '.import-' . bin2hex(random_bytes(4)) . '.tmp';
         $out = fopen($temporaryPath, 'xb');
         if ($out === false) {
             fclose($stream);
             $zip->close();
-            throw new RuntimeException(__('No se pudo escribir un fichero en destino.'));
+            throw new UserFacingError(__('No se pudo escribir un fichero en destino.'));
         }
 
         $actualBytes = 0;
@@ -443,7 +443,7 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
                 fclose($stream);
                 @unlink($temporaryPath);
                 $zip->close();
-                throw new RuntimeException(__('Error al leer datos del ZIP.'));
+                throw new UserFacingError(__('Error al leer datos del ZIP.'));
             }
             $actualBytes += strlen($chunk);
             if ($actualBytes > MEDIA_IMPORT_MAX_FILE_BYTES || $actualBytes > $entrySize) {
@@ -451,14 +451,14 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
                 fclose($stream);
                 @unlink($temporaryPath);
                 $zip->close();
-                throw new RuntimeException(__('El tamaño real de una entrada ZIP no coincide con el declarado.'));
+                throw new UserFacingError(__('El tamaño real de una entrada ZIP no coincide con el declarado.'));
             }
             if ($chunk !== '' && fwrite($out, $chunk) === false) {
                 fclose($out);
                 fclose($stream);
                 @unlink($temporaryPath);
                 $zip->close();
-                throw new RuntimeException(__('Error al guardar un fichero importado.'));
+                throw new UserFacingError(__('Error al guardar un fichero importado.'));
             }
         }
 
@@ -468,7 +468,7 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
         if ($actualBytes !== $entrySize) {
             @unlink($temporaryPath);
             $zip->close();
-            throw new RuntimeException(__('El tamaño real de una entrada ZIP no coincide con el declarado.'));
+            throw new UserFacingError(__('El tamaño real de una entrada ZIP no coincide con el declarado.'));
         }
 
         $finfo = new finfo(FILEINFO_MIME_TYPE);
@@ -476,13 +476,13 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
         if (!in_array($detectedMime, allowedMediaImportMimes($entryName), true)) {
             @unlink($temporaryPath);
             $zip->close();
-            throw new RuntimeException(__('El MIME de un fichero del ZIP no coincide con su extensión.'));
+            throw new UserFacingError(__('El MIME de un fichero del ZIP no coincide con su extensión.'));
         }
 
         if (!@rename($temporaryPath, $targetPath)) {
             @unlink($temporaryPath);
             $zip->close();
-            throw new RuntimeException(__('No se pudo mover un fichero multimedia validado a su destino.'));
+            throw new UserFacingError(__('No se pudo mover un fichero multimedia validado a su destino.'));
         }
         $writtenFiles++;
     }
@@ -490,7 +490,7 @@ function importZipIntoMedia(string $uploadedPath, string $projectRoot): array
     $zip->close();
 
     if ($foundValidEntries === 0) {
-        throw new RuntimeException(__('El ZIP no contiene rutas válidas de images/ o audios/.'));
+        throw new UserFacingError(__('El ZIP no contiene rutas válidas de images/ o audios/.'));
     }
 
     return ['written' => $writtenFiles, 'dirs' => $createdDirs, 'valid' => $foundValidEntries];
@@ -664,7 +664,7 @@ function loadBackupsData(string $dbPath, string $projectRoot): array
                         exit;
                     }
                 } catch (Throwable $e) {
-                    $error = $e->getMessage();
+                    $error = publicAppError($e, basename(__FILE__));
                 }
             }
         }
@@ -750,7 +750,7 @@ function loadBackupsData(string $dbPath, string $projectRoot): array
                         }
                     }
                 } catch (Throwable $e) {
-                    $error = __('No se pudo validar/importar el archivo: %s', $e->getMessage());
+                    $error = __('No se pudo validar/importar el archivo: %s', publicAppError($e, basename(__FILE__)));
                 }
             }
         }
@@ -817,7 +817,7 @@ function loadBackupsData(string $dbPath, string $projectRoot): array
                         $createdDirs += $result['dirs'];
                         $archivesProcessed++;
                     } catch (Throwable $e) {
-                        $error = $e->getMessage();
+                        $error = publicAppError($e, basename(__FILE__));
                         break;
                     }
                 }
@@ -887,7 +887,7 @@ function loadBackupsData(string $dbPath, string $projectRoot): array
             $imagesExport['totalBytes'] = $imagesPlan['totalBytes'];
             $imagesExport['exportedFiles'] = $imagesPlan['exportedFiles'];
         } catch (Throwable $e) {
-            $imagesExport['error'] = $e->getMessage();
+            $imagesExport['error'] = publicAppError($e, basename(__FILE__));
         }
 
         try {
@@ -898,7 +898,7 @@ function loadBackupsData(string $dbPath, string $projectRoot): array
             $audiosExport['totalBytes'] = $audiosPlan['totalBytes'];
             $audiosExport['exportedFiles'] = $audiosPlan['exportedFiles'];
         } catch (Throwable $e) {
-            $audiosExport['error'] = $e->getMessage();
+            $audiosExport['error'] = publicAppError($e, basename(__FILE__));
         }
     }
 

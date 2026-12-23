@@ -25,7 +25,7 @@ function loadUsersManagementData(string $dbPath): array
                 $notice = __('Usuario eliminado correctamente.');
             }
         } catch (Throwable $e) {
-            $error = $e->getMessage();
+            $error = publicAppError($e, basename(__FILE__));
         }
     }
 
@@ -60,34 +60,34 @@ function savePodcastUser(PDO $pdo): void
     $isActive = isset($_POST['is_active']) ? 1 : 0;
 
     if ($firstName === '' || $lastName === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-        throw new RuntimeException(__('Nombre, apellidos y email válido son obligatorios.'));
+        throw new UserFacingError(__('Nombre, apellidos y email válido son obligatorios.'));
     }
     if ($podcastIds === []) {
-        throw new RuntimeException(__('Selecciona al menos un podcast.'));
+        throw new UserFacingError(__('Selecciona al menos un podcast.'));
     }
     foreach ($podcastIds as $podcastId) {
         if (podcastById($pdo, $podcastId) === null) {
-            throw new RuntimeException(__('Selecciona únicamente podcasts válidos.'));
+            throw new UserFacingError(__('Selecciona únicamente podcasts válidos.'));
         }
     }
     if ($id === 0 && strlen($password) < 8) {
-        throw new RuntimeException(__('La contraseña debe tener al menos 8 caracteres.'));
+        throw new UserFacingError(__('La contraseña debe tener al menos 8 caracteres.'));
     }
     if ($password !== '' && strlen($password) < 8) {
-        throw new RuntimeException(__('La contraseña debe tener al menos 8 caracteres.'));
+        throw new UserFacingError(__('La contraseña debe tener al menos 8 caracteres.'));
     }
 
     $duplicate = $pdo->prepare('SELECT id FROM management WHERE (email = :email OR username = :email) AND id != :id LIMIT 1');
     $duplicate->execute([':email' => $email, ':id' => $id]);
     if ($duplicate->fetchColumn()) {
-        throw new RuntimeException(__('Ya existe un usuario con ese email.'));
+        throw new UserFacingError(__('Ya existe un usuario con ese email.'));
     }
 
     if ($id > 0) {
         $existing = $pdo->prepare('SELECT id FROM management WHERE id = :id AND is_global = 0 LIMIT 1');
         $existing->execute([':id' => $id]);
         if (!$existing->fetchColumn()) {
-            throw new RuntimeException(__('El usuario no existe.'));
+            throw new UserFacingError(__('El usuario no existe.'));
         }
         $sql = "UPDATE management SET first_name = :first_name, last_name = :last_name, email = :email,
                     username = :email, is_active = :is_active, updated_at = datetime('now')";
@@ -141,7 +141,7 @@ function replaceUserPodcastAssignments(PDO $pdo, int $userId, array $podcastIds)
 function deletePodcastUser(PDO $pdo, int $id): void
 {
     if ($id <= 0) {
-        throw new RuntimeException(__('El usuario no existe.'));
+        throw new UserFacingError(__('El usuario no existe.'));
     }
     $pdo->beginTransaction();
     try {
@@ -149,7 +149,7 @@ function deletePodcastUser(PDO $pdo, int $id): void
         $stmt = $pdo->prepare('DELETE FROM management WHERE id = :id AND is_global = 0');
         $stmt->execute([':id' => $id]);
         if ($stmt->rowCount() === 0) {
-            throw new RuntimeException(__('El usuario no existe.'));
+            throw new UserFacingError(__('El usuario no existe.'));
         }
         $pdo->commit();
     } catch (Throwable $e) {

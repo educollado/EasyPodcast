@@ -103,14 +103,14 @@ function loadCacheManagementData(string $dbPath): array
                     );
                     $notice = __('El fichero .htaccess se ha regenerado con la configuración predeterminada.');
                 } catch (Throwable $e) {
-                    $error = __('No se pudo regenerar el fichero .htaccess: %s', $e->getMessage());
+                    $error = __('No se pudo regenerar el fichero .htaccess: %s', publicAppError($e, basename(__FILE__)));
                 }
             }
         }
     } catch (Throwable $e) {
         http_response_code(500);
         header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Error en cache_management.php: ' . $e->getMessage() . "\n";
+        echo publicAppError($e, basename(__FILE__)) . "\n";
         exit;
     }
 

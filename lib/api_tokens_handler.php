@@ -101,7 +101,7 @@ function loadApiTokensData(string $dbPath): array
             }
         }
     } catch (Throwable $e) {
-        $error = __('Error al gestionar tokens: %s', $e->getMessage());
+        $error = __('Error al gestionar tokens: %s', publicAppError($e, basename(__FILE__)));
     }
 
     return compact('tokens', 'error', 'notice', 'newToken');

@@ -83,7 +83,7 @@ function apiCreatePage(PDO $pdo, array $body): void
     try {
         savePage($pdo, $validated['form'], null);
     } catch (RuntimeException $e) {
-        apiError($e->getMessage());
+        apiError(publicAppError($e, basename(__FILE__)), $e instanceof UserFacingError ? 400 : 500);
     }
 
     $lastId = (int) $pdo->lastInsertId();
@@ -136,7 +136,7 @@ function apiUpdatePage(PDO $pdo, int $id, array $body): void
     try {
         savePage($pdo, $validated['form'], $id);
     } catch (RuntimeException $e) {
-        apiError($e->getMessage());
+        apiError(publicAppError($e, basename(__FILE__)), $e instanceof UserFacingError ? 400 : 500);
     }
 
     $stmt = $pdo->prepare('SELECT * FROM pages WHERE id = :id AND podcast_id = :podcast_id LIMIT 1');

@@ -15,6 +15,21 @@ Configura `PODCAST_DB_PATH` y `PODCAST_BACKUP_DIR` con rutas absolutas fuera de 
 
 Al actualizar Docker Compose, el mismo directorio del host `./data/db` se monta en `/var/lib/easypodcast`. El cambio de montaje conserva la base existente. Las copias ya guardadas en otras rutas deben conservarse.
 
+## Alta inicial y proxies de confianza
+
+Antes de abrir una instalación nueva al público, configura `PODCAST_SETUP_TOKEN` en el entorno de PHP con un valor aleatorio, por ejemplo el resultado de `openssl rand -hex 32`. Introduce ese valor en la página de alta de `admin.php` y retíralo al terminar. Las instalaciones existentes acceden con su contraseña y, si está activado, su segundo factor.
+
+EasyPodcast usa `REMOTE_ADDR` para limitar intentos y Apache usa esa misma dirección para su lista de acceso. Si Cloudflare conecta directamente con Apache, configura `mod_remoteip` en el virtual host, con las redes de confianza de Cloudflare:
+
+```apache
+RemoteIPHeader CF-Connecting-IP
+RemoteIPTrustedProxyList /etc/apache2/cloudflare-proxies.conf
+```
+
+El fichero debe contener los [rangos oficiales IPv4 e IPv6 de Cloudflare](https://www.cloudflare.com/ips/), uno por línea. Si Nginx recibe la petición primero, usa `real_ip_header CF-Connecting-IP;` y `set_real_ip_from` para esos rangos. Si hay otro proxy intermedio, configura la cadena completa para que cada salto confíe únicamente en su proxy inmediato. Comprueba la IP en los registros del servidor antes de activar la lista del panel. [Guía de Cloudflare](https://developers.cloudflare.com/support/troubleshooting/restoring-visitor-ips/restoring-original-visitor-ips/)
+
+En Apache, vuelve a guardar el bloqueo desde **Multipodcast → Seguridad** para sustituir los bloques antiguos por reglas Apache 2.4 que cubren el panel y la API. Si usas Cloudflare Access, protege también las rutas administrativas y `/api/`, incluidas las variantes de API con el prefijo del podcast. Conserva el acceso de tus clientes API autorizados y evita el acceso directo al origen si dependes de esas reglas.
+
 ## Nginx u OpenResty con PHP-FPM
 
 Este ejemplo reproduce las rutas principales de `.htaccess`, incluido Multipodcast. Cambia el dominio, la raíz y el socket de PHP-FPM según el servidor.
@@ -29,7 +44,7 @@ server {
     client_max_body_size 128M;
 
     # Base de datos, backups, pruebas y archivos internos.
-    location ~* ^/(?:podcast\.sqlite.*|schema\.sql|AGENTS\.md|\.htaccess(?:\.default)?|\.git(?:/|$)|(?:tests|backups|data|lib|docker|tools)(?:/|$)) {
+    location ~* ^/(?:podcast\.sqlite.*|schema\.sql|CHANGELOG\.md|AGENTS\.md|\.htaccess(?:\.default)?|\.git(?:/|$)|(?:tests|backups|data|lib|docker|tools|cache)(?:/|$)) {
         return 404;
     }
 

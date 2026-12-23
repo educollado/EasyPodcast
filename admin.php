@@ -362,6 +362,10 @@ if ($isLoggedIn) {
 
         <?php if ($isSetupMode): ?>
           <label>
+            <?= __('Código de instalación') ?>
+            <input type="password" name="setup_token" required>
+          </label>
+          <label>
             <?= __('Repite la contraseña') ?>
             <input type="password" name="password_confirm" required>
           </label>

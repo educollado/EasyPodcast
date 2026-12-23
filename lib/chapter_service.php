@@ -49,16 +49,16 @@ function normalizeChapterResourceUrl(mixed $value, bool $isImage = false): ?stri
         return null;
     }
     if (strlen($url) > 2048 || preg_match('/[\x00-\x1F\x7F]/', $url) === 1) {
-        throw new RuntimeException(__('La URL del capítulo no es válida o no es segura.'));
+        throw new UserFacingError(__('La URL del capítulo no es válida o no es segura.'));
     }
 
     if (str_starts_with($url, '/')) {
         $decodedPath = rawurldecode((string) parse_url($url, PHP_URL_PATH));
         if (str_starts_with($url, '//') || preg_match('#(?:^|/)\.\.(?:/|$)#', $decodedPath) === 1) {
-            throw new RuntimeException(__('La URL del capítulo no es válida o no es segura.'));
+            throw new UserFacingError(__('La URL del capítulo no es válida o no es segura.'));
         }
         if ($isImage && preg_match('#^/(?:[a-z0-9-]+/)?images/.+#', $decodedPath) !== 1) {
-            throw new RuntimeException(__('Las imágenes locales de capítulos deben estar dentro de /images/.'));
+            throw new UserFacingError(__('Las imágenes locales de capítulos deben estar dentro de /images/.'));
         }
         return $url;
     }
@@ -70,7 +70,7 @@ function normalizeChapterResourceUrl(mixed $value, bool $isImage = false): ?stri
         || isset($parts['user'])
         || isset($parts['pass'])
         || filter_var($url, FILTER_VALIDATE_URL) === false) {
-        throw new RuntimeException(__('La URL del capítulo no es válida o no es segura.'));
+        throw new UserFacingError(__('La URL del capítulo no es válida o no es segura.'));
     }
     return $url;
 }
@@ -133,10 +133,10 @@ function validateChapterImageOwnership(PDO $pdo, array $chapters, array $podcast
         }
         $localPath = rawurldecode((string) parse_url($imageUrl, PHP_URL_PATH));
         if (preg_match('#^/(?:[a-z0-9-]+/)?images/.+#', $localPath) !== 1) {
-            throw new RuntimeException(__('Las imágenes locales de capítulos deben estar dentro de /images/.'));
+            throw new UserFacingError(__('Las imágenes locales de capítulos deben estar dentro de /images/.'));
         }
         if (resolveLocalImagePathFromUrl($imageUrl, $applicationRoot) === null) {
-            throw new RuntimeException(__('La imagen local del capítulo no pertenece al podcast activo.'));
+            throw new UserFacingError(__('La imagen local del capítulo no pertenece al podcast activo.'));
         }
         $owned = podcastOwnsChapterImage($pdo, $podcastId, $imageUrl, $isMulti, $applicationRoot);
         if (!$owned && $additionalOwnedUrls !== []) {
@@ -150,7 +150,7 @@ function validateChapterImageOwnership(PDO $pdo, array $chapters, array $podcast
             }
         }
         if (!$owned) {
-            throw new RuntimeException(__('La imagen local del capítulo no pertenece al podcast activo.'));
+            throw new UserFacingError(__('La imagen local del capítulo no pertenece al podcast activo.'));
         }
     }
 }
@@ -164,7 +164,7 @@ function validateChapterImageOwnership(PDO $pdo, array $chapters, array $podcast
 function validateEpisodeChapters(array $chapters, string $duration = ''): array
 {
     if (count($chapters) > MAX_EPISODE_CHAPTERS) {
-        throw new RuntimeException(__('Los capítulos interactivos no tienen un formato válido.'));
+        throw new UserFacingError(__('Los capítulos interactivos no tienen un formato válido.'));
     }
 
     $normalized = [];
@@ -172,27 +172,27 @@ function validateEpisodeChapters(array $chapters, string $duration = ''): array
     $durationSeconds = chapterDurationSeconds($duration);
     foreach ($chapters as $chapter) {
         if (!is_array($chapter)) {
-            throw new RuntimeException(__('Los capítulos interactivos no tienen un formato válido.'));
+            throw new UserFacingError(__('Los capítulos interactivos no tienen un formato válido.'));
         }
         $title = trim((string) ($chapter['title'] ?? ''));
         if ($title === '') {
-            throw new RuntimeException(__('Cada capítulo interactivo debe tener un título.'));
+            throw new UserFacingError(__('Cada capítulo interactivo debe tener un título.'));
         }
         // Cuenta caracteres UTF-8 sin exigir la extensión mbstring, que no está
         // disponible en todas las instalaciones compatibles de EasyPodcast.
         $titleLength = preg_match_all('/./us', $title, $unusedMatches);
         if ($titleLength === false || $titleLength > MAX_CHAPTER_TITLE_LENGTH) {
-            throw new RuntimeException(__('Los capítulos interactivos no tienen un formato válido.'));
+            throw new UserFacingError(__('Los capítulos interactivos no tienen un formato válido.'));
         }
         $start = parseChapterStartTime($chapter['start_time'] ?? $chapter['startTime'] ?? null);
         if ($start === null) {
-            throw new RuntimeException(__('Usa tiempos de capítulo válidos, por ejemplo 00:01:30.'));
+            throw new UserFacingError(__('Usa tiempos de capítulo válidos, por ejemplo 00:01:30.'));
         }
         if ($previous !== null && $start <= $previous) {
-            throw new RuntimeException(__('Los tiempos de capítulos deben estar ordenados y no pueden repetirse.'));
+            throw new UserFacingError(__('Los tiempos de capítulos deben estar ordenados y no pueden repetirse.'));
         }
         if ($durationSeconds !== null && $durationSeconds > 0 && $start >= $durationSeconds) {
-            throw new RuntimeException(__('El inicio de un capítulo no puede alcanzar ni superar la duración del episodio.'));
+            throw new UserFacingError(__('El inicio de un capítulo no puede alcanzar ni superar la duración del episodio.'));
         }
         $normalized[] = [
             'start_time' => $start,
@@ -214,7 +214,7 @@ function decodeEpisodeChapters(string $json, string $duration = ''): array
     }
     $decoded = json_decode($json, true);
     if (!is_array($decoded) || !array_is_list($decoded)) {
-        throw new RuntimeException(__('Los capítulos interactivos no tienen un formato válido.'));
+        throw new UserFacingError(__('Los capítulos interactivos no tienen un formato válido.'));
     }
     return validateEpisodeChapters($decoded, $duration);
 }

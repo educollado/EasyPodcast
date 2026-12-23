@@ -55,6 +55,9 @@ extract($data); // state, newCodes, qrUri, pendingSecret, recoveryCount, error, 
         <form method="post" action="twofa_management.php">
           <input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>">
           <input type="hidden" name="twofa_action" value="start_setup">
+          <label><?= __('Contraseña actual') ?>
+            <input type="password" name="current_password" required autocomplete="current-password">
+          </label>
           <div class="actions">
             <button class="btn" type="submit"><?= __('Activar 2FA') ?></button>
           </div>
@@ -77,6 +80,9 @@ extract($data); // state, newCodes, qrUri, pendingSecret, recoveryCount, error, 
         <form method="post" action="twofa_management.php" autocomplete="off">
           <input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>">
           <input type="hidden" name="twofa_action" value="confirm_setup">
+          <label><?= __('Contraseña actual') ?>
+            <input type="password" name="current_password" required autocomplete="current-password">
+          </label>
           <label>
             <?= __('Código de verificación') ?>
             <input class="totp-input" type="text" name="totp_code" inputmode="numeric"
@@ -120,6 +126,9 @@ extract($data); // state, newCodes, qrUri, pendingSecret, recoveryCount, error, 
             <form method="post" action="twofa_management.php">
               <input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>">
               <input type="hidden" name="twofa_action" value="regenerate_codes">
+              <label><?= __('Contraseña actual') ?>
+                <input type="password" name="current_password" required autocomplete="current-password">
+              </label>
               <div class="actions">
                 <button class="btn" type="submit"><?= __('Regenerar códigos') ?></button>
               </div>
@@ -134,6 +143,9 @@ extract($data); // state, newCodes, qrUri, pendingSecret, recoveryCount, error, 
           <form method="post" action="twofa_management.php">
             <input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>">
             <input type="hidden" name="twofa_action" value="disable">
+            <label><?= __('Contraseña actual') ?>
+              <input type="password" name="current_password" required autocomplete="current-password">
+            </label>
             <div class="actions">
               <button class="btn btn-danger" type="submit"><?= __('Desactivar 2FA') ?></button>
             </div>

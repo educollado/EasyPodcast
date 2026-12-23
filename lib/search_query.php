@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/scheduler.php';
+require_once __DIR__ . '/i18n.php';
 
 /**
  * Escapa los caracteres especiales de LIKE en SQLite (\, %, _).
@@ -84,7 +85,7 @@ function loadSearchData(string $dbPath, string $query, int $requestedPage): arra
             $episodes = $episodesStmt->fetchAll();
         }
     } catch (Throwable $e) {
-        $error = 'No se pudo realizar la búsqueda: ' . $e->getMessage();
+        $error = 'No se pudo realizar la búsqueda: ' . publicAppError($e, basename(__FILE__));
     }
 
     return compact('podcast', 'episodes', 'page', 'perPage', 'totalEpisodes', 'totalPages', 'error');

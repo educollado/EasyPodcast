@@ -290,7 +290,7 @@ function saveEpisode(
         }
     } catch (RuntimeException $e) {
         $form['transcript_available'] = $transcriptVtt !== null ? '1' : '';
-        return ['error' => $e->getMessage(), 'notice' => '', 'form' => $form];
+        return ['error' => publicAppError($e, basename(__FILE__)), 'notice' => '', 'form' => $form];
     }
     $form['transcript_available'] = $transcriptVtt !== null ? '1' : '';
 
@@ -373,7 +373,7 @@ function saveEpisode(
         $validatedChapters = decodeEpisodeChapters((string) ($form['chapters_json'] ?? '[]'), $form['duration']);
         validateChapterImageOwnership($pdo, $validatedChapters, $podcast, $isMulti, [(string) ($form['image_url'] ?? '')]);
     } catch (RuntimeException $e) {
-        return ['error' => $e->getMessage(), 'notice' => '', 'form' => $form];
+        return ['error' => publicAppError($e, basename(__FILE__)), 'notice' => '', 'form' => $form];
     }
 
     // 5. Fallbacks de defaults del podcast.
@@ -495,7 +495,7 @@ function saveEpisode(
         $stmt->execute($params);
         // La limpieza global puede haber actuado antes de adquirir el bloqueo de escritura.
         if ($isLocalFile && localAudioFile($audioKey) === null) {
-            throw new RuntimeException(__('El audio local no pertenece al podcast activo.'));
+            throw new UserFacingError(__('El audio local no pertenece al podcast activo.'));
         }
         // En creación lastInsertId identifica el episodio recién insertado; en edición
         // se conserva el ID recibido y siempre se filtra también por podcast.

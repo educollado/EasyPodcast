@@ -28,7 +28,7 @@ try {
     $securityEntries = readAdminIpEntries($securityHtaccessPath);
 } catch (Throwable $e) {
     $securityEntries = [];
-    $securityError = $e->getMessage();
+    $securityError = publicAppError($e, basename(__FILE__));
 }
 
 $securityInput = implode("\n", $securityEntries);
@@ -74,7 +74,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 throw new RuntimeException(__('La acción de seguridad solicitada no es válida.'));
             }
         } catch (Throwable $e) {
-            $securityError = $e->getMessage();
+            $securityError = publicAppError($e, basename(__FILE__));
         }
     }
 }
@@ -96,7 +96,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
   <?php if ($securityError !== ''): ?><div class="error" role="alert"><?= esc($securityError) ?></div><?php endif; ?>
   <?php if ($securityNotice !== ''): ?><div class="notice" role="status"><?= esc($securityNotice) ?></div><?php endif; ?>
 
-  <h2><?= __('Bloqueo de IP a admin.php') ?></h2>
+  <h2><?= __('Bloqueo por IP del panel y la API') ?></h2>
   <p><strong><?= __('Estado') ?>:</strong> <?= $securityEnabled ? __('Habilitado') : __('Deshabilitado') ?></p>
   <p><?= __('Solo las direcciones indicadas podrán abrir la página de acceso. Se admiten direcciones y rangos CIDR en IPv4 e IPv6.') ?></p>
   <form method="post" class="form-stack form-narrow">

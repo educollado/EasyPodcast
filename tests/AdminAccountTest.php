@@ -19,7 +19,7 @@ test('la cuenta global exige contraseña actual y actualiza el usuario de sesió
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->exec(
             'CREATE TABLE management (
-                id INTEGER PRIMARY KEY, username TEXT UNIQUE, password TEXT,
+                id INTEGER PRIMARY KEY, username TEXT UNIQUE, password TEXT, totp_secret TEXT,
                 first_name TEXT, last_name TEXT, email TEXT UNIQUE,
                 is_global INTEGER, is_active INTEGER, updated_at TEXT
             )'

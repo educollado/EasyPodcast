@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_page_id'])) {
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $deleteError = deletePage($pdo, (int) $_POST['delete_page_id']);
     } catch (Throwable $e) {
-        $deleteError = 'Error al borrar: ' . $e->getMessage();
+        $deleteError = 'Error al borrar: ' . publicAppError($e, basename(__FILE__));
     }
 }
 

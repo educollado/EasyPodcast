@@ -5,6 +5,13 @@ declare(strict_types=1);
 const ADMIN_IP_BLOCK_START = '# BEGIN EasyPodcast: bloqueo por IP de admin.php';
 const ADMIN_IP_BLOCK_END = '# END EasyPodcast: bloqueo por IP de admin.php';
 const ADMIN_IP_CONFIRMATION_TTL = 300;
+const ADMIN_IP_PROTECTED_FILES = [
+    'admin', 'admin_account', 'add_episode', 'add_page', 'api_docs', 'api_tokens', 'backups',
+    'cache_management', 'change_password', 'episodes_management', 'import_feed', 'media_cleanup',
+    'multipodcast', 'multipodcast_management', 'pages_management', 'podcast_management',
+    'podcasts_management', 'security', 'social_management', 'stats', 'twofa_management',
+    'update', 'upload_audio_ajax', 'users_management',
+];
 
 /**
  * Valida y normaliza una lista de direcciones IPv4/IPv6 o rangos CIDR.
@@ -58,18 +65,21 @@ function buildAdminIpBlock(array $entries): string
         return '';
     }
 
+    // FilesMatch protege los PHP del panel. El If conserva la separación con
+    // index.php público y cubre la API incluso tras la reescritura de Apache.
+    $files = implode('|', ADMIN_IP_PROTECTED_FILES);
+    $allow = '    Require ip ' . implode(' ', $entries);
     $lines = [
         ADMIN_IP_BLOCK_START,
-        '# Bloqueo al admin.php',
-        '<Files "admin.php">',
-        '    Order Deny,Allow',
-        '    Deny from all',
+        '# Bloqueo al panel y a la API mediante Apache 2.4.',
+        '<FilesMatch "^(?:' . $files . ')\\.php$">',
+        $allow,
+        '</FilesMatch>',
+        '<If "%{REQUEST_URI} =~ m#^/(?:[a-z0-9-]+/)?api(?:/|$)#">',
+        $allow,
+        '</If>',
+        ADMIN_IP_BLOCK_END,
     ];
-    foreach ($entries as $entry) {
-        $lines[] = '    Allow from ' . $entry;
-    }
-    $lines[] = '</Files>';
-    $lines[] = ADMIN_IP_BLOCK_END;
 
     return implode("\n", $lines);
 }
@@ -111,8 +121,9 @@ function readAdminIpEntries(string $htaccessPath): array
         return [];
     }
 
-    preg_match_all('/^\s*Allow\s+from\s+(\S+)\s*$/mi', $block, $matches);
-    return array_values(array_unique($matches[1] ?? []));
+    // Lee también los bloques antiguos para poder actualizarlos desde el panel.
+    preg_match_all('/^[ \t]*(?:Allow[ \t]+from|Require[ \t]+ip)[ \t]+([^\r\n]+)$/mi', $block, $matches);
+    return parseAdminIpEntries(implode("\n", $matches[1] ?? []))['entries'];
 }
 
 /** @param list<string> $entries */

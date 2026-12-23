@@ -40,11 +40,15 @@ function handleAdminLogoutRequest(): void
     exit;
 }
 
+/** Lee el código de puesta en marcha solo desde la configuración del servidor. */
+function adminSetupToken(): string
+{
+    return (string) (getenv('PODCAST_SETUP_TOKEN') ?: '');
+}
+
 /**
- * Procesa la sesión de administración (login, setup, logout) y retorna
- * los datos necesarios para renderizar la vista.
- *
- * Efectos secundarios: puede destruir sesión, iniciar sesión, redirigir y salir.
+ * Procesa el alta o login y devuelve los datos de la vista. Un login correcto
+ * puede regenerar la sesión y redirigir al panel.
  *
  * @return array{adminCount:int, isSetupMode:bool, error:string, notice:string}
  */
@@ -58,6 +62,7 @@ function loadAdminData(string $dbPath): array
         $pdo = new PDO('sqlite:' . $dbPath);
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+        $pdo->exec('PRAGMA busy_timeout = 5000');
 
         // Mantiene una única tabla de gestión para credenciales admin.
         $pdo->exec(
@@ -79,7 +84,7 @@ function loadAdminData(string $dbPath): array
             csrf_verify();
             $username = trim((string) ($_POST['username'] ?? ''));
             $password = (string) ($_POST['password'] ?? '');
-            $throttleState = authReserveAttempt('login', $username);
+            $throttleState = authReserveAttempt('login');
 
             if ($throttleState['blocked']) {
                 $error = authThrottleErrorMessage($throttleState['retry_after']);
@@ -90,7 +95,10 @@ function loadAdminData(string $dbPath): array
                 // Modo setup: crea la primera cuenta administradora.
                 $passwordConfirm = (string) ($_POST['password_confirm'] ?? '');
 
-                if ($username === '' || $password === '' || $passwordConfirm === '') {
+                $setupToken = adminSetupToken();
+                if ($setupToken === '' || !hash_equals($setupToken, (string) ($_POST['setup_token'] ?? ''))) {
+                    $error = __('Configura e introduce un código de instalación válido.');
+                } elseif ($username === '' || $password === '' || $passwordConfirm === '') {
                     $error = __('Completa usuario, contraseña y confirmación.');
                 } elseif ($password !== $passwordConfirm) {
                     $error = __('Las contraseñas no coinciden.');
@@ -98,21 +106,26 @@ function loadAdminData(string $dbPath): array
                     $error = __('La contraseña debe tener al menos 8 caracteres.');
                 } else {
                     $hash = password_hash($password, PASSWORD_DEFAULT);
-                    $stmt = $pdo->prepare('INSERT INTO management (username, email, password, is_global) VALUES (:username, :email, :password, 1)');
+                    $stmt = $pdo->prepare('INSERT INTO management (username, email, password, is_global) SELECT :username, :email, :password, 1 WHERE NOT EXISTS (SELECT 1 FROM management)');
                     $stmt->execute([
                         ':username' => $username,
                         ':email' => $username,
                         ':password' => $hash,
                     ]);
 
+                    if ($stmt->rowCount() !== 1) {
+                        header('Location: admin.php');
+                        exit;
+                    }
                     session_regenerate_id(true);
                     establishAdminSession([
+                        'password' => $hash,
                         'id' => (int) $pdo->lastInsertId(),
                         'username' => $username,
                         'is_global' => 1,
                         'podcast_ids' => [],
                     ]);
-                    authClearThrottle('login', $username);
+                    authClearThrottle('login');
                     $notice = __('Usuario administrador creado correctamente.');
                     $adminCount = 1;
                 }
@@ -132,8 +145,9 @@ function loadAdminData(string $dbPath): array
                     } else {
                         $stored = (string) $row['password'];
                         // El secreto presentado se verifica contra el hash almacenado.
-                        if (!password_verify($password, $stored)) {
-                            $retryAfter = $throttleState['retry_after'];
+                        $accountThrottle = authReserveAttempt('account', (string) $row['id']);
+                        if ($accountThrottle['blocked'] || !password_verify($password, $stored)) {
+                            $retryAfter = max($throttleState['retry_after'], $accountThrottle['retry_after']);
                             if ($retryAfter > 0) {
                                 $error = authThrottleErrorMessage($retryAfter);
                             } else {
@@ -143,12 +157,13 @@ function loadAdminData(string $dbPath): array
                             $assigned = $pdo->prepare('SELECT podcast_id FROM management_podcasts WHERE management_id = :id ORDER BY podcast_id');
                             $assigned->execute([':id' => (int) $row['id']]);
                             $row['podcast_ids'] = array_map('intval', $assigned->fetchAll(PDO::FETCH_COLUMN));
-                            authClearThrottle('login', $username);
+                            authClearThrottle('login');
+                            authClearThrottle('account', (string) $row['id']);
                             if ((int) ($row['totp_enabled'] ?? 0) === 1 && (string) ($row['totp_secret'] ?? '') !== '') {
                                 // 2FA activo: comprobar si el dispositivo ya fue marcado como confiado.
-                                if (isTrustedDevice((string) $row['username'], (string) $row['totp_secret'])) {
+                                if (isTrustedDevice((string) $row['username'], (string) $row['totp_secret'], adminCredentialStamp($row))) {
                                     session_regenerate_id(true);
-                                    unset($_SESSION['totp_pending_user']);
+                                    unset($_SESSION['totp_pending_user'], $_SESSION['totp_pending_stamp']);
                                     establishAdminSession($row);
                                     header('Location: admin.php');
                                     exit;
@@ -157,12 +172,13 @@ function loadAdminData(string $dbPath): array
                                 session_regenerate_id(true);
                                 unset($_SESSION['admin_user']);
                                 $_SESSION['totp_pending_user'] = (string) $row['username'];
+                                $_SESSION['totp_pending_stamp'] = adminCredentialStamp($row);
                                 header('Location: admin.php');
                                 exit;
                             }
 
                             session_regenerate_id(true);
-                            unset($_SESSION['totp_pending_user']);
+                            unset($_SESSION['totp_pending_user'], $_SESSION['totp_pending_stamp']);
                             establishAdminSession($row);
                             header('Location: admin.php');
                             exit;
@@ -174,7 +190,7 @@ function loadAdminData(string $dbPath): array
     } catch (Throwable $e) {
         http_response_code(500);
         header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Error en admin.php: ' . $e->getMessage() . "\n";
+        echo publicAppError($e, basename(__FILE__)) . "\n";
         exit;
     }
 
@@ -218,7 +234,7 @@ function verifyTotpLogin(string $dbPath): string
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 
-        $stmt = $pdo->prepare('SELECT id, username, is_global, is_active, totp_secret, totp_recovery_codes FROM management WHERE username = :u LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, username, password, is_global, is_active, totp_secret, totp_recovery_codes FROM management WHERE username = :u LIMIT 1');
         $stmt->execute([':u' => $pendingUser]);
         $row = $stmt->fetch();
         if ($row) {
@@ -227,17 +243,10 @@ function verifyTotpLogin(string $dbPath): string
             $row['podcast_ids'] = array_map('intval', $assigned->fetchAll(PDO::FETCH_COLUMN));
         }
 
-        if (!$row || (int) ($row['is_active'] ?? 1) !== 1) {
-            unset($_SESSION['totp_pending_user']);
+        if (!$row || (int) ($row['is_active'] ?? 1) !== 1 || (string) ($row['totp_secret'] ?? '') === ''
+            || !hash_equals(adminCredentialStamp($row), (string) ($_SESSION['totp_pending_stamp'] ?? ''))) {
+            unset($_SESSION['totp_pending_user'], $_SESSION['totp_pending_stamp']);
             return __('Credenciales inválidas.');
-        }
-        if ((string) ($row['totp_secret'] ?? '') === '') {
-            // Situación anómala: el usuario ya no tiene 2FA configurado.
-            unset($_SESSION['totp_pending_user']);
-            session_regenerate_id(true);
-            establishAdminSession($row);
-            header('Location: admin.php');
-            exit;
         }
 
         $secret = (string) $row['totp_secret'];
@@ -245,11 +254,11 @@ function verifyTotpLogin(string $dbPath): string
         // Intento 1: código TOTP de 6 dígitos.
         if (totpVerify($secret, $code)) {
             authClearThrottle('totp', $pendingUser);
-            unset($_SESSION['totp_pending_user']);
+            unset($_SESSION['totp_pending_user'], $_SESSION['totp_pending_stamp']);
             session_regenerate_id(true);
             establishAdminSession($row);
             if (!empty($_POST['remember_device'])) {
-                setTrustedDeviceCookie($pendingUser, $secret);
+                setTrustedDeviceCookie($pendingUser, $secret, adminCredentialStamp($row));
             }
             header('Location: admin.php');
             exit;
@@ -259,14 +268,24 @@ function verifyTotpLogin(string $dbPath): string
         $storedJson = (string) ($row['totp_recovery_codes'] ?? '[]');
         $updatedJson = totpVerifyRecoveryCode($code, $storedJson);
         if ($updatedJson !== null) {
+            // Acepta cada código una sola vez, incluso con peticiones concurrentes.
+            $upd = $pdo->prepare(
+                'UPDATE management SET totp_recovery_codes = :rc
+                 WHERE id = :id AND totp_recovery_codes = :previous AND password = :password AND totp_secret = :secret'
+            );
+            $upd->execute([
+                ':rc' => $updatedJson, ':id' => (int) $row['id'], ':previous' => $storedJson,
+                ':password' => $row['password'], ':secret' => $secret,
+            ]);
+            if ($upd->rowCount() !== 1) {
+                return __('Código incorrecto. Inténtalo de nuevo.');
+            }
             authClearThrottle('totp', $pendingUser);
-            $upd = $pdo->prepare('UPDATE management SET totp_recovery_codes = :rc WHERE id = :id');
-            $upd->execute([':rc' => $updatedJson, ':id' => (int) $row['id']]);
-            unset($_SESSION['totp_pending_user']);
+            unset($_SESSION['totp_pending_user'], $_SESSION['totp_pending_stamp']);
             session_regenerate_id(true);
             establishAdminSession($row);
             if (!empty($_POST['remember_device'])) {
-                setTrustedDeviceCookie($pendingUser, $secret);
+                setTrustedDeviceCookie($pendingUser, $secret, adminCredentialStamp($row));
             }
             header('Location: admin.php');
             exit;
@@ -286,10 +305,10 @@ function verifyTotpLogin(string $dbPath): string
 /**
  * Comprueba si la cookie del dispositivo confiado es válida.
  * La cookie tiene el formato: hex_token|expires_unix|hmac
- * El HMAC se calcula sobre "hex_token|expires_unix|username" usando totp_secret como clave.
+ * El HMAC se calcula sobre el token, su caducidad, el usuario y el estado de sus credenciales usando totp_secret como clave.
  * Si el usuario desactiva o resetea el 2FA, el secreto cambia y la cookie queda invalidada.
  */
-function isTrustedDevice(string $username, string $totpSecret): bool
+function isTrustedDevice(string $username, string $totpSecret, string $credentialStamp): bool
 {
     $cookie = (string) ($_COOKIE['easypodcast_trusted'] ?? '');
     if ($cookie === '') {
@@ -307,7 +326,7 @@ function isTrustedDevice(string $username, string $totpSecret): bool
         return false;
     }
 
-    $expected = hash_hmac('sha256', "{$token}|{$expires}|{$username}", $totpSecret);
+    $expected = hash_hmac('sha256', "{$token}|{$expires}|{$username}|{$credentialStamp}", $totpSecret);
 
     return hash_equals($expected, $hmac);
 }
@@ -315,11 +334,11 @@ function isTrustedDevice(string $username, string $totpSecret): bool
 /**
  * Establece la cookie de dispositivo confiado durante 7 días.
  */
-function setTrustedDeviceCookie(string $username, string $totpSecret): void
+function setTrustedDeviceCookie(string $username, string $totpSecret, string $credentialStamp): void
 {
     $token   = bin2hex(random_bytes(16));
     $expires = time() + 604800; // 7 días
-    $hmac    = hash_hmac('sha256', "{$token}|{$expires}|{$username}", $totpSecret);
+    $hmac    = hash_hmac('sha256', "{$token}|{$expires}|{$username}|{$credentialStamp}", $totpSecret);
     $value   = "{$token}|{$expires}|{$hmac}";
     $secure  = isSecureHttpRequest();
 

@@ -92,7 +92,7 @@ function apiCreateChapter(PDO $pdo, int $episodeId, array $body): void
     try {
         [$chapter] = apiValidateChapterMutation($pdo, $episodeId, $body);
     } catch (RuntimeException $e) {
-        apiError($e->getMessage());
+        apiError(publicAppError($e, basename(__FILE__)), $e instanceof UserFacingError ? 400 : 500);
     }
     $podcastId = activePodcastId($pdo);
     $position = count(loadEpisodeChapters($pdo, $episodeId, $podcastId));
@@ -142,7 +142,7 @@ function apiUpdateChapter(PDO $pdo, int $episodeId, int $chapterId, array $body)
     try {
         [$chapter] = apiValidateChapterMutation($pdo, $episodeId, $candidate, $chapterId);
     } catch (RuntimeException $e) {
-        apiError($e->getMessage());
+        apiError(publicAppError($e, basename(__FILE__)), $e instanceof UserFacingError ? 400 : 500);
     }
     $update = $pdo->prepare('UPDATE episode_chapters SET start_time = :start_time, title = :title, url = :url, image_url = :image_url WHERE id = :id AND episode_id = :episode_id AND podcast_id = :podcast_id');
     $pdo->beginTransaction();

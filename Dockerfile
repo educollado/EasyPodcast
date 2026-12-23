@@ -4,7 +4,7 @@ FROM php:8.6.0-apache-trixie@sha256:17e914da4f48db2a395f3a9e69206cd311b2d8dfdebc
 # Dependabot mantiene ambos valores mediante actualizaciones explícitas.
 
 # Activar módulos Apache necesarios para .htaccess y cabeceras
-RUN a2enmod rewrite headers setenvif
+RUN a2enmod rewrite headers setenvif remoteip
 
 # Instalar dependencias del sistema y extensiones PHP
 RUN apt-get update && apt-get install -y --no-install-recommends \

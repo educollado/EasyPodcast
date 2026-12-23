@@ -37,10 +37,7 @@ function activateEpisodePodcastContext(PDO $pdo, int $episodeId): bool
  * @param int $episodeId ID del episodio
  * @param string $episodeGuid GUID del episodio
  * @param string $episodeTitle Título del episodio
- * @param string $ipAddress IP del visitante
  * @param string $actionType Tipo de accion: 'download', 'play' o 'feed'
- * @param string|null $userAgent User-Agent del cliente
- * @param string|null $referer URL de referencia
  * @return bool True si se registró correctamente
  */
 function registerDownload(
@@ -48,15 +45,13 @@ function registerDownload(
     int $episodeId,
     string $episodeGuid,
     string $episodeTitle,
-    string $ipAddress,
-    string $actionType = 'download',
-    ?string $userAgent = null,
-    ?string $referer = null
+    string $actionType = 'download'
 ): bool {
     try {
+        // Los recuentos solo necesitan el episodio, el tipo de evento y la fecha.
         $stmt = $pdo->prepare(
-            "INSERT INTO estadisticas (podcast_id, episode_id, episode_guid, episode_title, ip_address, action_type, user_agent, referer, download_date)
-             VALUES (:podcast_id, :episode_id, :episode_guid, :episode_title, :ip_address, :action_type, :user_agent, :referer, datetime('now'))"
+            "INSERT INTO estadisticas (podcast_id, episode_id, episode_guid, episode_title, ip_address, action_type, download_date)
+             VALUES (:podcast_id, :episode_id, :episode_guid, :episode_title, '', :action_type, datetime('now'))"
         );
         
         $stmt->execute([
@@ -64,10 +59,7 @@ function registerDownload(
             ':episode_id' => $episodeId,
             ':episode_guid' => $episodeGuid,
             ':episode_title' => $episodeTitle,
-            ':ip_address' => $ipAddress,
             ':action_type' => $actionType,
-            ':user_agent' => $userAgent,
-            ':referer' => $referer,
         ]);
 
         // Limpiar datos brutos de hace más de 7 días de forma probabilística
@@ -122,19 +114,13 @@ function registerPlay(PDO $pdo, int $episodeId): bool
             return false;
         }
 
-        $ipAddress = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-        $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
-        $referer = $_SERVER['HTTP_REFERER'] ?? null;
 
         return registerDownload(
             $pdo,
             (int) $episode['id'],
             (string) $episode['guid'],
             (string) $episode['title'],
-            $ipAddress,
             'play',
-            $userAgent,
-            $referer
         );
     } catch (Throwable $e) {
         error_log("Error al registrar reproduccion: " . $e->getMessage());

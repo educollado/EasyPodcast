@@ -26,15 +26,15 @@ function loadPodcastsManagementData(string $dbPath, string $projectRoot): array
                 $slug = normalizePodcastSlug((string) ($_POST['slug'] ?? ''));
                 $slugError = validatePodcastSlug($slug);
                 if ($title === '') {
-                    throw new RuntimeException(__('El título del podcast es obligatorio.'));
+                    throw new UserFacingError(__('El título del podcast es obligatorio.'));
                 }
                 if ($slugError !== null) {
-                    throw new RuntimeException($slugError);
+                    throw new UserFacingError($slugError);
                 }
                 $exists = $pdo->prepare('SELECT 1 FROM podcast WHERE slug = :slug LIMIT 1');
                 $exists->execute([':slug' => $slug]);
                 if ($exists->fetchColumn()) {
-                    throw new RuntimeException(__('Ese directorio ya está siendo utilizado por otro podcast.'));
+                    throw new UserFacingError(__('Ese directorio ya está siendo utilizado por otro podcast.'));
                 }
                 assertPodcastPathsAvailable($projectRoot, $slug);
                 $baseUrl = requestBaseUrl();
@@ -88,7 +88,7 @@ function loadPodcastsManagementData(string $dbPath, string $projectRoot): array
                 unset($_SESSION['active_podcast_id']);
             }
         } catch (Throwable $e) {
-            $error = $e->getMessage();
+            $error = publicAppError($e, basename(__FILE__));
         }
     }
 
@@ -109,7 +109,7 @@ function loadPodcastsManagementData(string $dbPath, string $projectRoot): array
 function setPrimaryPodcast(PDO $pdo, int $podcastId): void
 {
     if (podcastById($pdo, $podcastId) === null) {
-        throw new RuntimeException(__('El podcast no existe.'));
+        throw new UserFacingError(__('El podcast no existe.'));
     }
     $stmt = $pdo->prepare('UPDATE app_settings SET primary_podcast_id = :podcast_id WHERE id = 1');
     $stmt->execute([':podcast_id' => $podcastId]);
@@ -127,7 +127,7 @@ function ensurePodcastMediaDirectories(string $projectRoot, string $slug): void
     foreach (['audios', 'images', 'images/generated'] as $relative) {
         $path = rtrim($projectRoot, '/') . '/' . $relative;
         if (!is_dir($path) && !mkdir($path, 0775, true) && !is_dir($path)) {
-            throw new RuntimeException(__('No se pudo crear el directorio de medios del podcast.'));
+            throw new UserFacingError(__('No se pudo crear el directorio de medios del podcast.'));
         }
     }
 }
@@ -136,7 +136,7 @@ function assertPodcastPathsAvailable(string $projectRoot, string $slug): void
 {
     foreach ([$projectRoot . '/' . $slug] as $path) {
         if (file_exists($path)) {
-            throw new RuntimeException(__('Ese directorio está ocupado en el servidor. Elige otro.'));
+            throw new UserFacingError(__('Ese directorio está ocupado en el servidor. Elige otro.'));
         }
     }
 }
@@ -159,7 +159,7 @@ function saveMultipodcastSettings(PDO $pdo, string $dbPath, string $projectRoot)
     $summaryLanguage = trim((string) ($_POST['summary_language'] ?? $currentSettings['summary_language']));
     if (!preg_match('/^[a-z]{2}_[A-Z]{2}$/', $summaryLanguage)
         || !is_file(dirname(__DIR__) . '/locale/' . $summaryLanguage . '.po')) {
-        throw new RuntimeException(__('El idioma de Multipodcast no es válido.'));
+        throw new UserFacingError(__('El idioma de Multipodcast no es válido.'));
     }
     $backupFiles = [];
     $wasEnabled = $currentSettings['multipodcast_enabled'] === 1;
@@ -167,12 +167,12 @@ function saveMultipodcastSettings(PDO $pdo, string $dbPath, string $projectRoot)
     if (!$wasEnabled && $enabled === 1) {
         $primary = primaryPodcast($pdo);
         if ($primary === null) {
-            throw new RuntimeException(__('El podcast principal no existe.'));
+            throw new UserFacingError(__('El podcast principal no existe.'));
         }
         $slug = normalizePodcastSlug((string) ($_POST['conversion_slug'] ?? ''));
         $slugError = validatePodcastSlug($slug);
         if ($slugError !== null) {
-            throw new RuntimeException($slugError);
+            throw new UserFacingError($slugError);
         }
         setPrimaryPodcast($pdo, (int) $primary['id']);
         renamePodcastSlug($pdo, $projectRoot, (int) $primary['id'], $slug);
@@ -187,7 +187,7 @@ function saveMultipodcastSettings(PDO $pdo, string $dbPath, string $projectRoot)
         $homepageId = (int) (primaryPodcast($pdo)['id'] ?? 0) ?: null;
     }
     if ($homepageMode === 'podcast' && ($homepageId <= 0 || podcastById($pdo, $homepageId) === null)) {
-        throw new RuntimeException(__('El podcast elegido para la portada no existe.'));
+        throw new UserFacingError(__('El podcast elegido para la portada no existe.'));
     }
 
     if ($homepageId === null) {
@@ -195,11 +195,11 @@ function saveMultipodcastSettings(PDO $pdo, string $dbPath, string $projectRoot)
         $summarySubtitle = trim((string) ($_POST['summary_subtitle'] ?? ''));
         $summaryTheme = trim((string) ($_POST['summary_theme'] ?? 'easypodcast'));
         if (!isset(ADMIN_THEMES[$summaryTheme])) {
-            throw new RuntimeException(__('El tema del resumen no es válido.'));
+            throw new UserFacingError(__('El tema del resumen no es válido.'));
         }
         $summaryHeroImageUrl = trim((string) ($_POST['summary_hero_image_url'] ?? ''));
         if ($summaryHeroImageUrl !== '' && filter_var($summaryHeroImageUrl, FILTER_VALIDATE_URL) === false) {
-            throw new RuntimeException(__('La URL de la imagen del hero no es válida.'));
+            throw new UserFacingError(__('La URL de la imagen del hero no es válida.'));
         }
         $uploadedHero = is_array($_FILES['summary_hero_image_file'] ?? null)
             ? $_FILES['summary_hero_image_file']
@@ -210,7 +210,7 @@ function saveMultipodcastSettings(PDO $pdo, string $dbPath, string $projectRoot)
             rtrim($projectRoot, '/') . '/images'
         );
         if ($heroResult['error'] !== null) {
-            throw new RuntimeException(__('No se pudo subir la imagen del hero: %s', $heroResult['error']));
+            throw new UserFacingError(__('No se pudo subir la imagen del hero: %s', $heroResult['error']));
         }
         if ($heroResult['url'] !== null) {
             $summaryHeroImageUrl = $heroResult['url'];
@@ -239,10 +239,10 @@ function deactivateMultipodcast(
 ): array {
     $primary = primaryPodcast($pdo);
     if ($primary === null) {
-        throw new RuntimeException(__('El podcast principal no existe.'));
+        throw new UserFacingError(__('El podcast principal no existe.'));
     }
     if (!$confirmed || !hash_equals((string) $primary['title'], trim($confirmation))) {
-        throw new RuntimeException(__('Marca la confirmación y escribe exactamente el título del podcast principal para desactivar Multipodcast.'));
+        throw new UserFacingError(__('Marca la confirmación y escribe exactamente el título del podcast principal para desactivar Multipodcast.'));
     }
 
     $slug = trim((string) ($primary['slug'] ?? ''));
@@ -288,17 +288,17 @@ function renamePodcastSlug(PDO $pdo, string $projectRoot, int $podcastId, string
 {
     $podcast = podcastById($pdo, $podcastId);
     if ($podcast === null) {
-        throw new RuntimeException(__('El podcast no existe.'));
+        throw new UserFacingError(__('El podcast no existe.'));
     }
     $slug = normalizePodcastSlug($requestedSlug);
     $slugError = validatePodcastSlug($slug);
     if ($slugError !== null) {
-        throw new RuntimeException($slugError);
+        throw new UserFacingError($slugError);
     }
     $exists = $pdo->prepare('SELECT 1 FROM podcast WHERE slug = :slug AND id != :id LIMIT 1');
     $exists->execute([':slug' => $slug, ':id' => $podcastId]);
     if ($exists->fetchColumn()) {
-        throw new RuntimeException(__('Ese directorio ya está siendo utilizado por otro podcast.'));
+        throw new UserFacingError(__('Ese directorio ya está siendo utilizado por otro podcast.'));
     }
     $oldSlug = trim((string) ($podcast['slug'] ?? ''));
     if ($oldSlug === '' && $oldSlug !== $slug) {
@@ -324,19 +324,19 @@ function deletePodcastWithBackup(PDO $pdo, string $dbPath, string $projectRoot, 
 {
     $podcast = podcastById($pdo, $podcastId);
     if ($podcast === null) {
-        throw new RuntimeException(__('El podcast no existe.'));
+        throw new UserFacingError(__('El podcast no existe.'));
     }
     if (!hash_equals((string) $podcast['title'], trim($confirmation))) {
-        throw new RuntimeException(__('Escribe exactamente el título del podcast para confirmar el borrado.'));
+        throw new UserFacingError(__('Escribe exactamente el título del podcast para confirmar el borrado.'));
     }
     $assignedUsers = $pdo->prepare('SELECT COUNT(*) FROM management_podcasts WHERE podcast_id = :podcast_id');
     $assignedUsers->execute([':podcast_id' => $podcastId]);
     if ((int) $assignedUsers->fetchColumn() > 0) {
-        throw new RuntimeException(__('No se puede borrar un podcast que tiene usuarios asignados. Reasígnalos primero.'));
+        throw new UserFacingError(__('No se puede borrar un podcast que tiene usuarios asignados. Reasígnalos primero.'));
     }
     $count = (int) $pdo->query('SELECT COUNT(*) FROM podcast')->fetchColumn();
     if ($count <= 1) {
-        throw new RuntimeException(__('No se puede borrar el único podcast de la instalación.'));
+        throw new UserFacingError(__('No se puede borrar el único podcast de la instalación.'));
     }
     $replacementStmt = $pdo->prepare('SELECT id FROM podcast WHERE id != :id ORDER BY id ASC LIMIT 1');
     $replacementStmt->execute([':id' => $podcastId]);
@@ -344,18 +344,18 @@ function deletePodcastWithBackup(PDO $pdo, string $dbPath, string $projectRoot, 
     $deletingPrimaryPodcast = loadAppSettings($pdo)['primary_podcast_id'] === $podcastId;
     $mediaCandidates = podcastMediaBasenames($pdo, $podcastId);
     if (!class_exists('ZipArchive') || !class_exists('SQLite3')) {
-        throw new RuntimeException(__('No se puede borrar sin crear antes una copia consistente porque ZipArchive o SQLite3 no están disponibles.'));
+        throw new UserFacingError(__('No se puede borrar sin crear antes una copia consistente porque ZipArchive o SQLite3 no están disponibles.'));
     }
     $backupDir = podcastBackupDirectory($projectRoot);
     if (!is_dir($backupDir) && !mkdir($backupDir, 0770, true) && !is_dir($backupDir)) {
-        throw new RuntimeException(__('No se pudo crear el directorio de backups.'));
+        throw new UserFacingError(__('No se pudo crear el directorio de backups.'));
     }
     $safeSlug = (string) ($podcast['slug'] ?: 'podcast-' . $podcastId);
     $fileName = 'podcast-' . $safeSlug . '-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.zip';
     $zipPath = $backupDir . '/' . $fileName;
     $zip = new ZipArchive();
     if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
-        throw new RuntimeException(__('No se pudo crear la copia de seguridad del podcast.'));
+        throw new UserFacingError(__('No se pudo crear la copia de seguridad del podcast.'));
     }
     $snapshotPath = $backupDir . '/.' . $fileName . '.sqlite.tmp';
     $sourceDb = new SQLite3($dbPath, SQLITE3_OPEN_READONLY);
@@ -367,7 +367,7 @@ function deletePodcastWithBackup(PDO $pdo, string $dbPath, string $projectRoot, 
         @unlink($snapshotPath);
         $zip->close();
         @unlink($zipPath);
-        throw new RuntimeException(__('No se pudo crear una copia consistente de la base de datos.'));
+        throw new UserFacingError(__('No se pudo crear una copia consistente de la base de datos.'));
     }
     $zip->addFile($snapshotPath, 'podcast.sqlite');
     foreach ($mediaCandidates as $kind => $basenames) {
@@ -382,7 +382,7 @@ function deletePodcastWithBackup(PDO $pdo, string $dbPath, string $projectRoot, 
     $snapshotRemoved = @unlink($snapshotPath);
     if (!$zipClosed || !$snapshotRemoved || is_file($snapshotPath)) {
         @unlink($zipPath);
-        throw new RuntimeException(__('No se pudo finalizar la copia de seguridad del podcast.'));
+        throw new UserFacingError(__('No se pudo finalizar la copia de seguridad del podcast.'));
     }
 
     $pdo->beginTransaction();

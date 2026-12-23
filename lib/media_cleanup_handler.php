@@ -195,7 +195,7 @@ function loadMediaCleanupData(string $dbPath, string $projectDir): array
         if ($transactionStarted) {
             $pdo->exec('ROLLBACK');
         }
-        $error = $e->getMessage();
+        $error = publicAppError($e, basename(__FILE__));
     }
 
     // Mensaje de confirmación tras borrado (PRG)

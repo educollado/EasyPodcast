@@ -13,10 +13,18 @@ function renderAdminNavFixture(string $page, ?array $podcast = null): string
     $GLOBALS['_multipodcast_enabled'] = true;
     $GLOBALS['_active_podcast'] = $podcast;
     $_SESSION['csrf_token'] = 'test-token';
+    $previousRole = $_SESSION['admin_is_global'] ?? null;
+    $_SESSION['admin_is_global'] ??= 1;
 
     ob_start();
     include __DIR__ . '/../admin_nav.php';
-    return (string) ob_get_clean();
+    $content = (string) ob_get_clean();
+    if ($previousRole === null) {
+        unset($_SESSION['admin_is_global']);
+    } else {
+        $_SESSION['admin_is_global'] = $previousRole;
+    }
+    return $content;
 }
 
 test('barra multipodcast general oculta las opciones internas y permite elegir podcast', function () {

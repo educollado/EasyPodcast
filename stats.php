@@ -165,7 +165,7 @@ try {
     $yearlyStats = [];
     $totalByEpisode = [];
     $availableYears = [];
-    $downloadsError = $e->getMessage();
+    $downloadsError = publicAppError($e, basename(__FILE__));
 }
 
 $dailyPagination = paginateStatsRows($dailyStats, getStatsPageNumber('diario_page', $_GET), STATS_ROWS_PER_PAGE);
@@ -291,7 +291,6 @@ $summaryPagination = paginateStatsRows($totalByEpisode, getStatsPageNumber('resu
                   <th data-sort="date"><?= __('Fecha') ?> <span class="sort-icon">↕</span></th>
                   <th data-sort="title"><?= __('Capítulo') ?> <span class="sort-icon">↕</span></th>
                   <th data-sort="type"><?= __('Tipo') ?> <span class="sort-icon">↕</span></th>
-                  <th data-sort="ip"><?= __('IP') ?> <span class="sort-icon">↕</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -304,7 +303,6 @@ $summaryPagination = paginateStatsRows($totalByEpisode, getStatsPageNumber('resu
                         <?= esc((string) ($stat['action_type_label'] ?? getActionTypeLabel((string) ($stat['action_type'] ?? 'download')))) ?>
                       </span>
                     </td>
-                    <td class="ip-tag"><?= esc($stat['ip_address']) ?></td>
                   </tr>
                 <?php endforeach; ?>
               </tbody>

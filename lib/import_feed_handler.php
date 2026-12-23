@@ -1046,7 +1046,7 @@ function runFeedImport(
             flush();
         } catch (Throwable $e) {
             $errors++;
-            echo ' <strong class="import-stream-error">' . __('Error BD: %s', esc($e->getMessage())) . '</strong></li>' . "\n";
+            echo ' <strong class="import-stream-error">' . __('Error BD: %s', esc(publicAppError($e, basename(__FILE__)))) . '</strong></li>' . "\n";
             echo str_repeat(' ', 1024) . "\n";
             if (ob_get_level() > 0) {
                 ob_flush();
@@ -1064,7 +1064,7 @@ function runFeedImport(
         writePodcastSitemapFile($pdo, dirname(__DIR__) . '/sitemap.xml');
         streamLine('<p>✓ ' . __('feed.xml y sitemap.xml regenerados.') . '</p>');
     } catch (Throwable $e) {
-        streamLine('<p><em>⚠ ' . __('No se pudo regenerar feed/sitemap: %s', esc($e->getMessage())) . '</em></p>');
+        streamLine('<p><em>⚠ ' . __('No se pudo regenerar feed/sitemap: %s', esc(publicAppError($e, basename(__FILE__)))) . '</em></p>');
     }
 
     clearWebCache();

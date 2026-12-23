@@ -7,6 +7,8 @@ services:
       # SQLite y las copias residen en el volumen persistente, fuera del DocumentRoot.
       PODCAST_DB_PATH: /var/lib/easypodcast/podcast.sqlite
       PODCAST_BACKUP_DIR: /var/lib/easypodcast/backups
+      # Solo se utiliza antes de crear la primera cuenta.
+      PODCAST_SETUP_TOKEN: ${PODCAST_SETUP_TOKEN:-}
       # Descomentar en desarrollo local (sin HTTPS ni reverse proxy):
       DISABLE_HTTPS_REDIRECT: "true"
     volumes:
