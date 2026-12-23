@@ -3,7 +3,7 @@ set -e
 
 # Asegurar que los directorios de datos tienen propietario correcto
 # (necesario cuando el bind mount monta un directorio vacío del host)
-for dir in /var/www/html/audios /var/www/html/images /var/www/html/cache /var/www/html/data; do
+for dir in /var/www/html/audios /var/www/html/images /var/www/html/cache /var/www/html/data /var/lib/easypodcast; do
     mkdir -p "$dir"
     chown www-data:www-data "$dir"
 done

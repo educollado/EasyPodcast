@@ -22,7 +22,7 @@ if (isset($_GET['download_backup']) && isset($_SESSION['podcast_backup_files']) 
     $requestedBackup = basename((string) $_GET['download_backup']);
     $allowedBackups = array_map('basename', $_SESSION['podcast_backup_files']);
     if (in_array($requestedBackup, $allowedBackups, true)) {
-        $backupPath = __DIR__ . '/backups/' . $requestedBackup;
+        $backupPath = podcastBackupDirectory(__DIR__) . '/' . $requestedBackup;
         if (is_file($backupPath)) {
             header('Content-Type: application/zip');
             header('Content-Disposition: attachment; filename="' . $requestedBackup . '"');

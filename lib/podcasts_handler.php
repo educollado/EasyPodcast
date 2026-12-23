@@ -346,7 +346,7 @@ function deletePodcastWithBackup(PDO $pdo, string $dbPath, string $projectRoot, 
     if (!class_exists('ZipArchive') || !class_exists('SQLite3')) {
         throw new RuntimeException(__('No se puede borrar sin crear antes una copia consistente porque ZipArchive o SQLite3 no están disponibles.'));
     }
-    $backupDir = $projectRoot . '/backups';
+    $backupDir = podcastBackupDirectory($projectRoot);
     if (!is_dir($backupDir) && !mkdir($backupDir, 0770, true) && !is_dir($backupDir)) {
         throw new RuntimeException(__('No se pudo crear el directorio de backups.'));
     }

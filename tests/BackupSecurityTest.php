@@ -4,6 +4,17 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../lib/backup_handler.php';
 
+test('el aviso de limpieza de backups se encuentra en todos los idiomas', function () {
+    $message = '(Aviso: no se pudo borrar el backup temporal)';
+    foreach (glob(__DIR__ . '/../locale/*.po') as $path) {
+        if (basename($path) === 'es_ES.po') {
+            assert_contains('msgid "' . $message . '"', file_get_contents($path));
+        } else {
+            assert_true(isset(i18n_parse_po($path)[$message]), basename($path));
+        }
+    }
+});
+
 test('allowedMediaImportMimes rechaza extensiones ejecutables', function () {
     assert_eq([], allowedMediaImportMimes('images/payload.php'));
     assert_eq([], allowedMediaImportMimes('audios/config.phtml'));

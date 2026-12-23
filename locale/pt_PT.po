@@ -371,8 +371,8 @@ msgstr "Base de dados importada com sucesso e feed.xml/sitemap.xml regenerados."
 msgid "Base de datos importada correctamente, pero no se pudo regenerar feed.xml/sitemap.xml."
 msgstr "Base de dados importada com sucesso, mas não foi possível regenerar feed.xml/sitemap.xml."
 
-msgid "(Aviso: no se pudo borrar el backup temporal en /backups)"
-msgstr "(Aviso: não foi possível apagar o backup temporário em /backups)"
+msgid "(Aviso: no se pudo borrar el backup temporal)"
+msgstr "(Aviso: não foi possível apagar o backup temporário)"
 
 msgid "No se pudo validar/importar el archivo: %s"
 msgstr "Não foi possível validar/importar o ficheiro: %s"

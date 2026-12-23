@@ -22,7 +22,7 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 if (isset($_GET['download_backup']) && isset($_SESSION['podcast_backup_file'])) {
     $fileName = basename((string) $_SESSION['podcast_backup_file']);
     if (hash_equals($fileName, basename((string) $_GET['download_backup']))) {
-        $path = __DIR__ . '/backups/' . $fileName;
+        $path = podcastBackupDirectory(__DIR__) . '/' . $fileName;
         if (is_file($path)) {
             header('Content-Type: application/zip');
             header('Content-Disposition: attachment; filename="' . $fileName . '"');

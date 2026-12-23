@@ -63,8 +63,7 @@ function loadAdminAccountData(string $dbPath): array
     }
 
     $storedPassword = (string) ($account['password'] ?? '');
-    $passwordIsHash = password_verify($currentPassword, $storedPassword);
-    if (!$passwordIsHash && !hash_equals($storedPassword, $currentPassword)) {
+    if (!password_verify($currentPassword, $storedPassword)) {
         $error = __('La contraseña actual no es correcta.');
         return compact('form', 'error', 'notice');
     }
@@ -93,17 +92,14 @@ function loadAdminAccountData(string $dbPath): array
             ':last_name' => $form['last_name'],
             ':email' => $form['email'] !== '' ? $form['email'] : null,
             ':id' => $userId,
+            ':verified' => $storedPassword,
         ];
-        $passwordSql = '';
-        if (!$passwordIsHash) {
-            $passwordSql = ', password = :password';
-            $params[':password'] = password_hash($currentPassword, PASSWORD_DEFAULT);
-        }
+        // La confirmación deja de ser válida si se cambió la contraseña en otra petición.
         $update = $pdo->prepare(
             "UPDATE management
                 SET username = :username, first_name = :first_name, last_name = :last_name,
-                    email = :email, updated_at = datetime('now')$passwordSql
-              WHERE id = :id AND is_global = 1"
+                    email = :email, updated_at = datetime('now')
+              WHERE id = :id AND is_global = 1 AND password = :verified"
         );
         $update->execute($params);
         if ($update->rowCount() !== 1) {

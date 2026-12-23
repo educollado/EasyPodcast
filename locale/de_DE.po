@@ -325,8 +325,8 @@ msgstr "Datenbank erfolgreich importiert und feed.xml/sitemap.xml neu erstellt."
 msgid "Base de datos importada correctamente, pero no se pudo regenerar feed.xml/sitemap.xml."
 msgstr "Datenbank erfolgreich importiert, aber feed.xml/sitemap.xml konnten nicht neu erstellt werden."
 
-msgid "(Aviso: no se pudo borrar el backup temporal en /backups)"
-msgstr "(Hinweis: Das temporäre Backup in /backups konnte nicht gelöscht werden)"
+msgid "(Aviso: no se pudo borrar el backup temporal)"
+msgstr "(Hinweis: Das temporäre Backup konnte nicht gelöscht werden)"
 
 msgid "No se pudo validar/importar el archivo: %s"
 msgstr "Die Datei konnte nicht validiert/importiert werden: %s"

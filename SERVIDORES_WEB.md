@@ -11,7 +11,9 @@ EasyPodcast incluye sus rutas y protecciones para Apache en `.htaccess`. La imag
 | Nginx u OpenResty con PHP-FPM | Requiere trasladar manualmente las rutas y protecciones de esta guía. |
 | Caddy | Recomendado como proxy inverso de la imagen Docker oficial. |
 
-La configuración debe proteger `podcast.sqlite`, sus ficheros WAL/SHM, el directorio `data/` y las copias de seguridad. Siempre que sea posible, configura `PODCAST_DB_PATH` fuera de la raíz pública. Sirve las rutas de audio mediante `audio.php` para comprobar el estado de publicación y los permisos de vista previa. Aplica estas reglas también al actualizar una instalación con un virtual host propio.
+Configura `PODCAST_DB_PATH` y `PODCAST_BACKUP_DIR` con rutas absolutas fuera de la raíz pública, accesibles por el usuario de PHP. Protege también las ubicaciones antiguas `podcast.sqlite`, sus ficheros WAL/SHM, `data/` y `backups/`. Con Apache y `AllowOverride None`, incorpora las reglas de acceso y enrutamiento al virtual host. Sirve las rutas de audio mediante `audio.php` para comprobar el estado de publicación y los permisos de vista previa.
+
+Al actualizar Docker Compose, el mismo directorio del host `./data/db` se monta en `/var/lib/easypodcast`. El cambio de montaje conserva la base existente. Las copias ya guardadas en otras rutas deben conservarse.
 
 ## Nginx u OpenResty con PHP-FPM
 
@@ -27,7 +29,7 @@ server {
     client_max_body_size 128M;
 
     # Base de datos, backups, pruebas y archivos internos.
-    location ~* ^/(?:podcast\.sqlite.*|schema\.sql|AGENTS\.md|\.htaccess(?:\.default)?|\.git(?:/|$)|tests(?:/|$)|backups(?:/|$)|data(?:/|$)) {
+    location ~* ^/(?:podcast\.sqlite.*|schema\.sql|AGENTS\.md|\.htaccess(?:\.default)?|\.git(?:/|$)|(?:tests|backups|data|lib|docker|tools)(?:/|$)) {
         return 404;
     }
 

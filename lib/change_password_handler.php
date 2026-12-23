@@ -56,15 +56,20 @@ function loadChangePasswordData(string $dbPath): array
         }
 
         $stored = (string) $row['password'];
-        if (!password_verify($current, $stored) && !hash_equals($stored, $current)) {
+        if (!password_verify($current, $stored)) {
             $error = __('La contraseña actual no es correcta.');
             return compact('error', 'notice');
         }
 
+        // Si hubo otro cambio durante la verificación, conserva la contraseña más reciente.
         $upd = $pdo->prepare(
-            "UPDATE management SET password = :p, updated_at = datetime('now') WHERE id = :id"
+            "UPDATE management SET password = :p, updated_at = datetime('now') WHERE id = :id AND password = :verified"
         );
-        $upd->execute([':p' => password_hash($new, PASSWORD_DEFAULT), ':id' => (int) $row['id']]);
+        $upd->execute([':p' => password_hash($new, PASSWORD_DEFAULT), ':id' => (int) $row['id'], ':verified' => $stored]);
+        if ($upd->rowCount() !== 1) {
+            $error = __('La contraseña actual no es correcta.');
+            return compact('error', 'notice');
+        }
 
         $notice = __('Contraseña actualizada correctamente.');
     } catch (Throwable $e) {

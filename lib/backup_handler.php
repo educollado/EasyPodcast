@@ -705,8 +705,8 @@ function loadBackupsData(string $dbPath, string $projectRoot): array
                         $error = __('La extensión SQLite3 no está disponible en este servidor.');
                     } else {
                         // Antes de sobrescribir, crea snapshot de seguridad de la base actual.
-                        $backupDir = $projectRoot . '/backups';
-                        if (!is_dir($backupDir) && !mkdir($backupDir, 0755, true) && !is_dir($backupDir)) {
+                        $backupDir = podcastBackupDirectory($projectRoot);
+                        if (!is_dir($backupDir) && !mkdir($backupDir, 0700, true) && !is_dir($backupDir)) {
                             $error = __('No se pudo crear el directorio de backups.');
                         } else {
                             $backupPath = $backupDir . '/podcast-before-import-' . date('Ymd_His') . '.sqlite';
@@ -743,7 +743,7 @@ function loadBackupsData(string $dbPath, string $projectRoot): array
 
                                     // Limpia el backup temporal tras importación satisfactoria.
                                     if (!@unlink($backupPath) && is_file($backupPath)) {
-                                        $notice .= ' ' . __('(Aviso: no se pudo borrar el backup temporal en /backups)');
+                                        $notice .= ' ' . __('(Aviso: no se pudo borrar el backup temporal)');
                                     }
                                 }
                             }

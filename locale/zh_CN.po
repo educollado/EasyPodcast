@@ -327,8 +327,8 @@ msgstr "数据库已导入，feed.xml/sitemap.xml 已重新生成。"
 msgid "Base de datos importada correctamente, pero no se pudo regenerar feed.xml/sitemap.xml."
 msgstr "数据库已导入，但无法重新生成 feed.xml/sitemap.xml。"
 
-msgid "(Aviso: no se pudo borrar el backup temporal en /backups)"
-msgstr "（警告：无法删除 /backups 中的临时备份）"
+msgid "(Aviso: no se pudo borrar el backup temporal)"
+msgstr "（警告：无法删除临时备份）"
 
 msgid "No se pudo validar/importar el archivo: %s"
 msgstr "无法验证或导入文件：%s"

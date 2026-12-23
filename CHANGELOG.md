@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.3
+
+- **Verificación de contraseñas**. El login y las confirmaciones de cuenta verifican la contraseña mediante su hash. Las credenciales antiguas guardadas en texto plano requieren restablecimiento.
+- **Almacenamiento privado**. Docker Compose guarda SQLite y las copias de seguridad fuera de la raíz pública. Apache bloquea también el acceso directo a la ubicación antigua y a los scripts internos.
+
 ## 2.3.2
 
 - **Protección de la base de datos**. La imagen Docker y las reglas Apache bloquean el acceso web a los datos persistentes.

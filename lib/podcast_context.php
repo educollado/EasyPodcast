@@ -235,3 +235,10 @@ function podcastStorageDirectory(string $projectRoot, string $kind, array $podca
 {
     return rtrim($projectRoot, '/') . '/' . $kind;
 }
+
+/** Comparte el directorio de backups entre la escritura y las descargas administrativas. */
+function podcastBackupDirectory(string $projectRoot): string
+{
+    $configured = getenv('PODCAST_BACKUP_DIR');
+    return rtrim($configured !== false && $configured !== '' ? $configured : $projectRoot . '/backups', '/');
+}

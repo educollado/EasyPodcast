@@ -10,6 +10,18 @@ test('podcastStorageDirectory mantiene un almacén multimedia global en modo Mul
     assert_eq('/srv/app/images', podcastStorageDirectory('/srv/app', 'images', ['slug' => 'otro'], false));
 });
 
+test('podcastBackupDirectory admite almacenamiento privado y conserva la ruta histórica', function () {
+    $previous = getenv('PODCAST_BACKUP_DIR');
+    try {
+        putenv('PODCAST_BACKUP_DIR');
+        assert_eq('/srv/public/backups', podcastBackupDirectory('/srv/public'));
+        putenv('PODCAST_BACKUP_DIR=/srv/private/copias/');
+        assert_eq('/srv/private/copias', podcastBackupDirectory('/srv/public'));
+    } finally {
+        putenv($previous === false ? 'PODCAST_BACKUP_DIR' : 'PODCAST_BACKUP_DIR=' . $previous);
+    }
+});
+
 test('normalizePodcastSlug translitera y normaliza el directorio', function () {
     assert_eq('aratos-tecnologia', normalizePodcastSlug('  Aratós Tecnología  '));
     assert_eq('mi-podcast-2', normalizePodcastSlug('Mi Podcast 2'));

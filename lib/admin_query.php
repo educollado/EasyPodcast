@@ -131,10 +131,8 @@ function loadAdminData(string $dbPath): array
                             : __('Credenciales inválidas.');
                     } else {
                         $stored = (string) $row['password'];
-                        // El fallback con hash_equals permite migrar contraseñas legacy en texto plano.
-                        $valid = password_verify($password, $stored) || hash_equals($stored, $password);
-
-                        if (!$valid) {
+                        // El secreto presentado se verifica contra el hash almacenado.
+                        if (!password_verify($password, $stored)) {
                             $retryAfter = $throttleState['retry_after'];
                             if ($retryAfter > 0) {
                                 $error = authThrottleErrorMessage($retryAfter);
@@ -146,17 +144,6 @@ function loadAdminData(string $dbPath): array
                             $assigned->execute([':id' => (int) $row['id']]);
                             $row['podcast_ids'] = array_map('intval', $assigned->fetchAll(PDO::FETCH_COLUMN));
                             authClearThrottle('login', $username);
-                            // Si una contraseña legacy coincide por fallback, se rehashea de forma transparente.
-                            if (!password_verify($password, $stored)) {
-                                $rehashStmt = $pdo->prepare(
-                                    'UPDATE management SET password = :password, updated_at = datetime(\'now\') WHERE id = :id'
-                                );
-                                $rehashStmt->execute([
-                                    ':password' => password_hash($password, PASSWORD_DEFAULT),
-                                    ':id' => (int) $row['id'],
-                                ]);
-                            }
-
                             if ((int) ($row['totp_enabled'] ?? 0) === 1 && (string) ($row['totp_secret'] ?? '') !== '') {
                                 // 2FA activo: comprobar si el dispositivo ya fue marcado como confiado.
                                 if (isTrustedDevice((string) $row['username'], (string) $row['totp_secret'])) {

@@ -4,13 +4,14 @@ services:
     ports:
       - "8080:80"
     environment:
-      # La BD se guarda en data/ para que persista independiente del código
-      PODCAST_DB_PATH: /var/www/html/data/podcast.sqlite
+      # SQLite y las copias residen en el volumen persistente, fuera del DocumentRoot.
+      PODCAST_DB_PATH: /var/lib/easypodcast/podcast.sqlite
+      PODCAST_BACKUP_DIR: /var/lib/easypodcast/backups
       # Descomentar en desarrollo local (sin HTTPS ni reverse proxy):
       DISABLE_HTTPS_REDIRECT: "true"
     volumes:
       # Base de datos SQLite — persiste entre actualizaciones de imagen
-      - ./data/db:/var/www/html/data
+      - ./data/db:/var/lib/easypodcast
       # Archivos de audio subidos
       - ./data/audios:/var/www/html/audios
       # Imágenes de portada y episodios
