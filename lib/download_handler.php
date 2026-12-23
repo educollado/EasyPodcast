@@ -11,7 +11,8 @@ require_once __DIR__ . '/podcast_context.php';
 function activateEpisodePodcastContext(PDO $pdo, int $episodeId): bool
 {
     try {
-        $stmt = $pdo->prepare('SELECT podcast_id FROM episodes WHERE id = :id LIMIT 1');
+        // El tracking público solo conoce episodios que ya se han publicado.
+        $stmt = $pdo->prepare("SELECT podcast_id FROM episodes WHERE id = :id AND status = 'published' LIMIT 1");
         $stmt->execute([':id' => $episodeId]);
         $podcastId = (int) $stmt->fetchColumn();
         if ($podcastId <= 0) {
@@ -115,10 +116,7 @@ function shouldRegisterTrackingRequest(string $requestMethod): bool
 function registerPlay(PDO $pdo, int $episodeId): bool
 {
     try {
-        // Obtener info del episodio
-        $stmt = $pdo->prepare("SELECT id, guid, title FROM episodes WHERE id = :id AND podcast_id = :podcast_id LIMIT 1");
-        $stmt->execute([':id' => $episodeId, ':podcast_id' => activePodcastId($pdo)]);
-        $episode = $stmt->fetch(PDO::FETCH_ASSOC);
+        $episode = getEpisodeInfo($pdo, $episodeId);
         
         if (!$episode) {
             return false;
@@ -154,7 +152,7 @@ function registerPlay(PDO $pdo, int $episodeId): bool
 function getEpisodeInfo(PDO $pdo, int $episodeId): ?array
 {
     try {
-        $stmt = $pdo->prepare("SELECT id, guid, title FROM episodes WHERE id = :id AND podcast_id = :podcast_id LIMIT 1");
+        $stmt = $pdo->prepare("SELECT id, guid, title FROM episodes WHERE id = :id AND podcast_id = :podcast_id AND status = 'published' LIMIT 1");
         $stmt->execute([':id' => $episodeId, ':podcast_id' => activePodcastId($pdo)]);
         $result = $stmt->fetch(PDO::FETCH_ASSOC);
         
@@ -182,7 +180,7 @@ function getEpisodeInfo(PDO $pdo, int $episodeId): ?array
 function getEpisodeAudioUrl(PDO $pdo, int $episodeId): ?string
 {
     try {
-        $stmt = $pdo->prepare("SELECT audio_url FROM episodes WHERE id = :id AND podcast_id = :podcast_id LIMIT 1");
+        $stmt = $pdo->prepare("SELECT audio_url FROM episodes WHERE id = :id AND podcast_id = :podcast_id AND status = 'published' LIMIT 1");
         $stmt->execute([':id' => $episodeId, ':podcast_id' => activePodcastId($pdo)]);
         $result = $stmt->fetch(PDO::FETCH_ASSOC);
         return $result ? (string) $result['audio_url'] : null;

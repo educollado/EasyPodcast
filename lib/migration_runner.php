@@ -227,6 +227,48 @@ function runMigrations(string $dbPath): void
         $pdo->exec('PRAGMA user_version = 33');
         $version = 33;
     }
+
+    if ($version < 34) {
+        // El bloqueo evita que dos peticiones intenten ampliar el esquema a la vez.
+        $pdo->exec('BEGIN IMMEDIATE');
+        try {
+            if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() < 34) {
+                migration_v34($pdo);
+                $pdo->exec('PRAGMA user_version = 34');
+            }
+            $pdo->exec('COMMIT');
+        } catch (Throwable $e) {
+            $pdo->exec('ROLLBACK');
+            throw $e;
+        }
+    }
+}
+
+/** Migración v34: conserva la identidad y los propietarios históricos de los audios. */
+function migration_v34(PDO $pdo): void
+{
+    require_once __DIR__ . '/local_audio.php';
+    $pdo->exec('ALTER TABLE episodes ADD COLUMN local_audio_path TEXT');
+    $pdo->exec('CREATE INDEX idx_episodes_local_audio ON episodes(local_audio_path, podcast_id, status)');
+    $pdo->exec(
+        'CREATE TABLE local_audio_owners (
+            path TEXT NOT NULL,
+            podcast_id INTEGER NOT NULL REFERENCES podcast(id) ON DELETE CASCADE,
+            PRIMARY KEY (path, podcast_id)
+        )'
+    );
+
+    // Los enlaces se conservan incluso si los medios se restauran después de la BD.
+    $rows = $pdo->query("SELECT id, podcast_id, audio_url FROM episodes WHERE audio_url != ''");
+    $owner = $pdo->prepare('INSERT OR IGNORE INTO local_audio_owners (path, podcast_id) VALUES (?, ?)');
+    $episode = $pdo->prepare('UPDATE episodes SET local_audio_path = ? WHERE id = ?');
+    foreach ($rows as $row) {
+        $key = localAudioKey((string) $row['audio_url']);
+        if ($key !== null) {
+            $owner->execute([$key, (int) $row['podcast_id']]);
+            $episode->execute([$key, (int) $row['id']]);
+        }
+    }
 }
 
 /** Migración v33: enlaces de apoyo aislados y ordenados por podcast. */

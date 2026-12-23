@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/podcast_context.php';
+require_once __DIR__ . '/local_audio.php';
 
 /**
  * Convierte bytes a una cadena legible (KB / MB).
@@ -27,7 +28,7 @@ function extractImageBasenamesFromHtml(string $html): array
     // Captura rutas como /images/foto.jpg dentro de src="..." o src='...'
     if (preg_match_all('#/images/([^"\'<>\s?#]+)#', $html, $matches)) {
         foreach ($matches[1] as $filename) {
-            $basenames[] = basename($filename);
+            $basenames[] = basename(rawurldecode($filename));
         }
     }
     return $basenames;
@@ -49,61 +50,22 @@ function loadMediaCleanupData(string $dbPath, string $projectDir): array
     $orphanImages = [];
     $error        = '';
     $notice       = '';
-    $contextPdo = openPodcastDatabase($dbPath);
-    $contextPodcast = activePodcast($contextPdo) ?? [];
-    $isMulti = multipodcastEnabled($contextPdo);
-    $podcastId = (int) ($contextPodcast['id'] ?? 0);
-    $audiosBaseDir = podcastStorageDirectory($projectDir, 'audios', $contextPodcast, $isMulti);
-    $imagesBaseDir = podcastStorageDirectory($projectDir, 'images', $contextPodcast, $isMulti);
-
-    // --- Borrado POST ---
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $projectRoot = rtrim($projectDir, '/');
+    $audiosBaseDir = $projectRoot . '/audios';
+    $imagesBaseDir = $projectRoot . '/images';
+    $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
+    if ($isPost) {
         csrf_verify();
-
-        $files        = (array) ($_POST['files'] ?? []);
-        $deleted      = 0;
-        $freedBytes   = 0;
-
-        $audiosDir = realpath($audiosBaseDir);
-        $imagesDir = realpath($imagesBaseDir);
-
-        foreach ($files as $item) {
-            // Formato esperado: "audio:filename.mp3" o "image:filename.jpg"
-            if (!is_string($item) || !str_contains($item, ':')) {
-                continue;
-            }
-            [$type, $filename] = explode(':', $item, 2);
-
-            // Solo nombres de archivo simples (sin rutas)
-            if ($filename !== basename($filename) || $filename === '') {
-                continue;
-            }
-
-            if ($type === 'audio' && $audiosDir !== false) {
-                $path = realpath($audiosDir . '/' . $filename);
-                if ($path !== false && str_starts_with($path, $audiosDir . '/') && is_file($path)) {
-                    $freedBytes += (int) filesize($path);
-                    unlink($path);
-                    $deleted++;
-                }
-            } elseif ($type === 'image' && $imagesDir !== false) {
-                $path = realpath($imagesDir . '/' . $filename);
-                if ($path !== false && str_starts_with($path, $imagesDir . '/') && is_file($path)) {
-                    $freedBytes += (int) filesize($path);
-                    unlink($path);
-                    $deleted++;
-                }
-            }
-        }
-
-        header('Location: media_cleanup.php?deleted=' . $deleted . '&freed=' . $freedBytes);
-        exit;
     }
 
-    // --- Carga de datos ---
+    $transactionStarted = false;
     try {
-        $pdo = new PDO('sqlite:' . $dbPath);
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo = openPodcastDatabase($dbPath);
+        if ($isPost) {
+            // Evita que una edición registre una referencia entre el inventario y el borrado.
+            $pdo->exec('BEGIN IMMEDIATE');
+            $transactionStarted = true;
+        }
 
         $usedAudios = [];
         $usedImages = [];
@@ -112,8 +74,9 @@ function loadMediaCleanupData(string $dbPath, string $projectDir): array
         $stmt = $pdo->query('SELECT audio_url FROM episodes');
         $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
         foreach ($rows as $url) {
-            if (is_string($url) && str_contains($url, '/audios/')) {
-                $usedAudios[] = basename($url);
+            $key = is_string($url) ? localAudioKey($url) : null;
+            if ($key !== null) {
+                $usedAudios[] = basename($key);
             }
         }
 
@@ -122,7 +85,7 @@ function loadMediaCleanupData(string $dbPath, string $projectDir): array
         $chapterImages = $pdo->query("SELECT image_url FROM episode_chapters WHERE image_url IS NOT NULL AND image_url != ''")->fetchAll(PDO::FETCH_COLUMN);
         foreach ($chapterImages as $url) {
             if (is_string($url) && str_contains($url, '/images/')) {
-                $usedImages[] = basename((string) parse_url($url, PHP_URL_PATH));
+                $usedImages[] = basename(rawurldecode((string) parse_url($url, PHP_URL_PATH)));
             }
         }
 
@@ -131,7 +94,7 @@ function loadMediaCleanupData(string $dbPath, string $projectDir): array
         $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
         foreach ($rows as $url) {
             if (is_string($url) && str_contains($url, '/images/')) {
-                $usedImages[] = basename($url);
+                $usedImages[] = basename(rawurldecode((string) parse_url($url, PHP_URL_PATH)));
             }
         }
 
@@ -140,7 +103,7 @@ function loadMediaCleanupData(string $dbPath, string $projectDir): array
             foreach (['image_url', 'hero_image_url'] as $imageColumn) {
                 $podcastImage = $podcastImages[$imageColumn] ?? null;
                 if (is_string($podcastImage) && str_contains($podcastImage, '/images/')) {
-                    $usedImages[] = basename($podcastImage);
+                    $usedImages[] = basename(rawurldecode((string) parse_url($podcastImage, PHP_URL_PATH)));
                 }
             }
         }
@@ -148,7 +111,7 @@ function loadMediaCleanupData(string $dbPath, string $projectDir): array
         // El hero de la portada-resumen es global y también debe conservarse.
         $summaryHeroImage = loadAppSettings($pdo)['summary_hero_image_url'];
         if ($summaryHeroImage !== '' && str_contains($summaryHeroImage, '/images/')) {
-            $usedImages[] = basename($summaryHeroImage);
+            $usedImages[] = basename(rawurldecode((string) parse_url($summaryHeroImage, PHP_URL_PATH)));
         }
 
         // Imágenes embebidas en el contenido HTML de las páginas
@@ -185,7 +148,7 @@ function loadMediaCleanupData(string $dbPath, string $projectDir): array
             $diskAudios = array_diff((array) scandir($audiosDir), $skipFiles);
             foreach (array_diff($diskAudios, $usedAudios) as $file) {
                 $fullPath = $audiosDir . '/' . $file;
-                if (is_file($fullPath)) {
+                if (is_file($fullPath) && !is_link($fullPath) && !str_starts_with($file, '.')) {
                     $orphanAudios[$file] = (int) filesize($fullPath);
                 }
             }
@@ -195,12 +158,43 @@ function loadMediaCleanupData(string $dbPath, string $projectDir): array
             $diskImages = array_diff((array) scandir($imagesDir), $skipFiles);
             foreach (array_diff($diskImages, $usedImages) as $file) {
                 $fullPath = $imagesDir . '/' . $file;
-                if (is_file($fullPath)) {
+                if (is_file($fullPath) && !is_link($fullPath) && !str_starts_with($file, '.')) {
                     $orphanImages[$file] = (int) filesize($fullPath);
                 }
             }
         }
+        if ($isPost) {
+            $deleted = 0;
+            $freedBytes = 0;
+            $roots = ['audio' => $audiosDir, 'image' => $imagesDir];
+            $orphans = ['audio' => $orphanAudios, 'image' => $orphanImages];
+            foreach ((array) ($_POST['files'] ?? []) as $item) {
+                if (!is_string($item) || !str_contains($item, ':')) {
+                    continue;
+                }
+                [$type, $filename] = explode(':', $item, 2);
+                // Las casillas enviadas deben pertenecer al inventario recalculado.
+                if (!isset($orphans[$type][$filename])) {
+                    continue;
+                }
+                $path = $roots[$type] . '/' . $filename;
+                $root = realpath($projectRoot);
+                if ($root === false || realpath($path) !== $root . substr($path, strlen($projectRoot))) {
+                    continue;
+                }
+                if (@unlink($path)) {
+                    $freedBytes += $orphans[$type][$filename];
+                    $deleted++;
+                }
+            }
+            $pdo->exec('COMMIT');
+            header('Location: media_cleanup.php?deleted=' . $deleted . '&freed=' . $freedBytes);
+            exit;
+        }
     } catch (Throwable $e) {
+        if ($transactionStarted) {
+            $pdo->exec('ROLLBACK');
+        }
         $error = $e->getMessage();
     }
 

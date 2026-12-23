@@ -21,7 +21,9 @@ function refreshAdminSession(PDO $pdo): bool
     $stmt = $pdo->prepare('SELECT id, username, is_global, is_active FROM management WHERE username = :username LIMIT 1');
     $stmt->execute([':username' => $username]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
-    if (!$user || (int) ($user['is_active'] ?? 1) !== 1) {
+    $sessionId = adminSessionUserId();
+    if (!$user || (int) ($user['is_active'] ?? 1) !== 1
+        || ($sessionId > 0 && $sessionId !== (int) $user['id'])) {
         $_SESSION = [];
         return false;
     }
@@ -47,6 +49,15 @@ function adminSessionUserId(): int
 function adminSessionPodcastIds(): array
 {
     return array_values(array_filter(array_map('intval', (array) ($_SESSION['admin_podcast_ids'] ?? [])), static fn (int $id): bool => $id > 0));
+}
+
+/** Revalida la identidad y el permiso sobre los podcasts antes de mostrar contenido privado. */
+function adminCanPreviewPodcasts(PDO $pdo, array $podcastIds): bool
+{
+    if (adminSessionUserId() <= 0 || !refreshAdminSession($pdo)) {
+        return false;
+    }
+    return adminSessionIsGlobal() || array_diff($podcastIds, adminSessionPodcastIds()) === [];
 }
 
 /** Restringe una página a la cuenta administradora global. */

@@ -945,10 +945,10 @@ function runFeedImport(
     $checkGuidStmt = $pdo->prepare('SELECT COUNT(*) FROM episodes WHERE podcast_id = :podcast_id AND guid = :guid LIMIT 1');
     $insertStmt    = $pdo->prepare(
         'INSERT INTO episodes
-         (podcast_id, guid, title, content, link, pub_date, audio_url, audio_mime_type, audio_size_bytes,
+         (podcast_id, guid, title, content, link, pub_date, audio_url, local_audio_path, audio_mime_type, audio_size_bytes,
           duration, explicit, season_number, episode_number, episode_type, image_url, author, status, updated_at)
          VALUES
-         (:podcast_id, :guid, :title, :content, :link, :pub_date, :audio_url, :audio_mime_type, :audio_size_bytes,
+         (:podcast_id, :guid, :title, :content, :link, :pub_date, :audio_url, :local_audio_path, :audio_mime_type, :audio_size_bytes,
           :duration, :explicit, :season_number, :episode_number, :episode_type, :image_url, :author, :status, datetime(\'now\'))'
     );
 
@@ -1012,6 +1012,11 @@ function runFeedImport(
 
         // Insertar en BD
         try {
+            // La importación acaba de crear el fichero y puede registrar su propietario.
+            $audioKey = localAudioKey((string) $audioResult['localUrl']);
+            if ($audioKey === null || !claimLocalAudio($pdo, $audioKey, $podcastId)) {
+                throw new RuntimeException(__('El audio local no pertenece al podcast activo.'));
+            }
             $insertStmt->execute([
                 ':podcast_id'       => $podcastId,
                 ':guid'             => $guid,
@@ -1020,6 +1025,7 @@ function runFeedImport(
                 ':link'             => $link !== '' ? $link : null,
                 ':pub_date'         => $ep['pub_date'],
                 ':audio_url'        => $audioResult['localUrl'],
+                ':local_audio_path' => $audioKey,
                 ':audio_mime_type'  => $finalMime,
                 ':audio_size_bytes' => $finalSize,
                 ':duration'         => $ep['duration'] !== '' ? $ep['duration'] : null,

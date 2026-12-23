@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS episodes (
   link TEXT,
   pub_date TEXT,
   audio_url TEXT NOT NULL,
+  local_audio_path TEXT,
   audio_mime_type TEXT NOT NULL,
   audio_size_bytes INTEGER NOT NULL,
   duration TEXT,
@@ -95,6 +96,14 @@ ON episodes(podcast_id, status, pub_date);
 
 -- Permite resolución O(log n) de URLs por link guardado (/YYYY/MM/slug).
 CREATE INDEX IF NOT EXISTS idx_episodes_link ON episodes(podcast_id, link);
+
+-- Identidad estable de audios compartidos y consulta de publicación para servirlos.
+CREATE INDEX IF NOT EXISTS idx_episodes_local_audio ON episodes(local_audio_path, podcast_id, status);
+CREATE TABLE IF NOT EXISTS local_audio_owners (
+  path TEXT NOT NULL,
+  podcast_id INTEGER NOT NULL REFERENCES podcast(id) ON DELETE CASCADE,
+  PRIMARY KEY (path, podcast_id)
+);
 
 -- Capítulos interactivos Podcasting 2.0 de cada episodio.
 CREATE TABLE IF NOT EXISTS episode_chapters (
@@ -267,4 +276,4 @@ END;
 
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
-PRAGMA user_version = 33;
+PRAGMA user_version = 34;

@@ -84,13 +84,14 @@ function requestUsesMultipodcastLocale(array $settings, ?array $podcast): bool
  * No actúa en CLI ni si las cabeceras ya han sido enviadas.
  * Si hay error de lectura en BD, no bloquea la request y retorna silenciosamente.
  */
-function enforceCanonicalHostFromPodcastLink(string $dbPath): void
+function enforceCanonicalHostFromPodcastLink(string $dbPath, bool $publicContext = false): void
 {
     // Las migraciones deben ejecutarse siempre en contexto web, independientemente
     // de si las cabeceras ya se han enviado (headers_sent solo afecta al redirect).
     if (PHP_SAPI !== 'cli') {
         runMigrations($dbPath);
-        if (session_status() === PHP_SESSION_ACTIVE && isset($_SESSION['admin_user'])) {
+        // Las vistas previas públicas conservan el podcast solicitado en la URL.
+        if (!$publicContext && session_status() === PHP_SESSION_ACTIVE && isset($_SESSION['admin_user'])) {
             if (!refreshAdminSession(openPodcastDatabase($dbPath))) {
                 header('Location: admin.php');
                 exit;

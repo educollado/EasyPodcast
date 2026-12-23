@@ -7,6 +7,8 @@ require_once __DIR__ . '/lib/download_handler.php';
 
 $dbPath = getenv('PODCAST_DB_PATH') ?: __DIR__ . '/podcast.sqlite';
 enforceCanonicalHostFromPodcastLink($dbPath);
+// La publicación puede cambiar. Un proxy debe consultar de nuevo cada descarga.
+header('Cache-Control: private, no-store');
 
 // Obtener el ID del episodio
 $episodeId = (int) ($_GET['episode_id'] ?? 0);

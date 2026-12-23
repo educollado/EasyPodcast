@@ -89,11 +89,6 @@ function loadEpisodesManagementData(string $dbPath, int $requestedPage, int $req
             $returnPage      = max(1, (int) ($_POST['return_page'] ?? 1));
 
             if ($deleteEpisodeId > 0) {
-                // Guardar URLs de archivos antes de borrar el registro.
-                $fetchStmt = $pdo->prepare('SELECT audio_url, image_url FROM episodes WHERE id = :id AND podcast_id = :podcast_id');
-                $fetchStmt->execute([':id' => $deleteEpisodeId, ':podcast_id' => $podcastId]);
-                $episodeFiles = $fetchStmt->fetch() ?: [];
-
                 // Esta conexión histórica no activa foreign_keys; el borrado
                 // explícito evita dejar capítulos huérfanos en instalaciones antiguas.
                 $deleteChapters = $pdo->prepare('DELETE FROM episode_chapters WHERE episode_id = :id AND podcast_id = :podcast_id');
@@ -102,26 +97,8 @@ function loadEpisodesManagementData(string $dbPath, int $requestedPage, int $req
                 $deleteStmt->execute([':id' => $deleteEpisodeId, ':podcast_id' => $podcastId]);
 
                 if ($deleteStmt->rowCount() > 0) {
-                    // Eliminar archivos huérfanos si ningún otro episodio los usa.
-                    $audioUrl = (string) ($episodeFiles['audio_url'] ?? '');
-                    if ($audioUrl !== '') {
-                        $cntStmt = $pdo->prepare('SELECT COUNT(*) FROM episodes WHERE audio_url = :url');
-                        $cntStmt->execute([':url' => $audioUrl]);
-                        if ((int) $cntStmt->fetchColumn() === 0) {
-                            $localAudio = resolveLocalAudioPathFromUrl($audioUrl);
-                            if ($localAudio !== null) {
-                                @unlink($localAudio);
-                            }
-                        }
-                    }
-                    $imageUrl = (string) ($episodeFiles['image_url'] ?? '');
-                    if ($imageUrl !== '' && !isImageUrlInUse($pdo, $imageUrl)) {
-                        $localImage = resolveLocalImagePathFromUrl($imageUrl);
-                        if ($localImage !== null) {
-                            @unlink($localImage);
-                        }
-                    }
-
+                    // El borrado afecta al episodio. Los medios se revisan
+                    // por separado desde la limpieza global del almacén.
                     $status = 'deleted';
                     $feedOk = true;
                     try {

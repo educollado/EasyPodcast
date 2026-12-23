@@ -11,7 +11,7 @@ EasyPodcast incluye sus rutas y protecciones para Apache en `.htaccess`. La imag
 | Nginx u OpenResty con PHP-FPM | Requiere trasladar manualmente las rutas y protecciones de esta guía. |
 | Caddy | Recomendado como proxy inverso de la imagen Docker oficial. |
 
-La configuración debe proteger `podcast.sqlite` y sus ficheros WAL/SHM, impedir el acceso a backups y archivos internos, y bloquear la ejecución de PHP dentro de `audios/` e `images/`. Una regla genérica que envíe todas las URLs a `index.php` no es suficiente: EasyPodcast utiliza varios puntos de entrada PHP.
+La configuración debe proteger `podcast.sqlite`, sus ficheros WAL/SHM, el directorio `data/` y las copias de seguridad. Siempre que sea posible, configura `PODCAST_DB_PATH` fuera de la raíz pública. Sirve las rutas de audio mediante `audio.php` para comprobar el estado de publicación y los permisos de vista previa. Aplica estas reglas también al actualizar una instalación con un virtual host propio.
 
 ## Nginx u OpenResty con PHP-FPM
 
@@ -27,7 +27,7 @@ server {
     client_max_body_size 128M;
 
     # Base de datos, backups, pruebas y archivos internos.
-    location ~* ^/(?:podcast\.sqlite.*|schema\.sql|AGENTS\.md|\.htaccess(?:\.default)?|\.git(?:/|$)|tests(?:/|$)|backups(?:/|$)) {
+    location ~* ^/(?:podcast\.sqlite.*|schema\.sql|AGENTS\.md|\.htaccess(?:\.default)?|\.git(?:/|$)|tests(?:/|$)|backups(?:/|$)|data(?:/|$)) {
         return 404;
     }
 
@@ -39,6 +39,11 @@ server {
     # Nunca ejecutar código subido como audio o imagen.
     location ~* ^/(?:[a-z0-9-]+/)?(?:audios|images)(?:/|$).*\.(?:php(?:[0-9]+|s)?|pht(?:ml)?|phar)(?:/|$) {
         return 404;
+    }
+
+    # Mantiene REQUEST_URI para que PHP identifique la URL original del audio.
+    location ~* ^/(?:[a-z0-9-]+/)?audios(?:/|$) {
+        rewrite ^ /audio.php last;
     }
 
     location = /robots.txt   { rewrite ^ /robots.php last; }
@@ -60,7 +65,6 @@ server {
         rewrite ^/api/v1/(.*)$ /api/index.php last;
 
         # Medios y páginas públicas de Multipodcast.
-        rewrite ^/([a-z0-9-]+)/audios/(.+)$ /audios/$1/$2 last;
         rewrite ^/([a-z0-9-]+)/images/(.+)$ /images/$1/$2 last;
         rewrite ^/([a-z0-9-]+)/feed\.xml$ /feed.php?podcast_slug=$1 last;
         rewrite ^/([a-z0-9-]+)/sitemap\.xml$ /sitemap.php?podcast_slug=$1 last;
@@ -102,6 +106,8 @@ curl -I -L 'https://podcast.example.com/track?episode_id=1&action=feed'
 
 La cadena esperada contiene primero un `302` y termina en el audio con un tipo como `audio/mpeg`. Repite la comprobación con un ID de episodio publicado que exista.
 
+Las URLs bajo `audios/` se conservan. Si varios podcasts compartían un mismo archivo, queda privado mientras alguno de los podcasts que lo usa carezca de un episodio publicado con ese audio. Los archivos alojados en servicios externos se rigen por los permisos de esos servicios.
+
 ## Nginx u OpenResty como proxy de Docker
 
 Si EasyPodcast escucha en `127.0.0.1:8080`, el servidor frontal solo necesita actuar como proxy. La imagen conserva internamente las reglas Apache:
@@ -138,7 +144,7 @@ Comprueba al menos:
 - `/`, `/feed.php`, `/feed.xml`, `/sitemap.xml` y `/robots.txt` responden correctamente.
 - Una URL de episodio `/YYYY/MM/slug` carga y reproduce el audio.
 - `/track?episode_id=ID&action=feed` responde con `302` hacia el audio.
-- `podcast.sqlite`, `podcast.sqlite-wal`, `backups/` y `.git/` no son accesibles por HTTP.
+- `podcast.sqlite`, `podcast.sqlite-wal`, `data/`, `backups/` y `.git/` quedan protegidos frente al acceso HTTP.
 - Un archivo con extensión PHP dentro de `audios/` o `images/` no puede ejecutarse.
 - Las páginas de administración redirigen al login sin una sesión activa.
 

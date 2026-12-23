@@ -7,6 +7,7 @@ declare(strict_types=1);
 // ---------------------------------------------------------------------------
 
 require_once __DIR__ . '/view_helpers.php';
+require_once __DIR__ . '/local_audio.php';
 
 /**
  * Genera nombres de fichero seguros y deterministas con timestamp + sufijo aleatorio.
@@ -515,37 +516,8 @@ function buildEpisodePublicLink(string $baseUrl, ?string $pubDate, string $title
  */
 function resolveLocalAudioPathFromUrl(string $audioUrl): ?string
 {
-    $path = parse_url(trim($audioUrl), PHP_URL_PATH);
-    if (!is_string($path) || $path === '') {
-        return null;
-    }
-
-    if (preg_match('#^/([a-z0-9-]+)/audios/([^/]+)$#', $path, $scopedMatches)) {
-        $scopedPath = __DIR__ . '/../audios/' . $scopedMatches[1] . '/' . basename((string) $scopedMatches[2]);
-        $realScopedPath = realpath($scopedPath);
-        $audioRoot = realpath(__DIR__ . '/../audios');
-        if ($realScopedPath !== false && $audioRoot !== false && is_file($realScopedPath)
-            && str_starts_with($realScopedPath, $audioRoot . DIRECTORY_SEPARATOR)) {
-            return $realScopedPath;
-        }
-        return null;
-    }
-
-    if (!preg_match('#^/audios/([^/]+)$#', $path, $matches)) {
-        return null;
-    }
-
-    $fileName = basename((string) $matches[1]);
-    if ($fileName === '' || $fileName === '.' || $fileName === '..') {
-        return null;
-    }
-
-    $localPath = __DIR__ . '/../audios/' . $fileName;
-    if (!is_file($localPath)) {
-        return null;
-    }
-
-    return $localPath;
+    $key = localAudioKey($audioUrl);
+    return $key !== null ? localAudioFile($key) : null;
 }
 
 /**

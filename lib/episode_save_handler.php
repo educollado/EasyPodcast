@@ -330,6 +330,26 @@ function saveEpisode(
         $id3Notice = $audioResult['id3Notice'];
     }
 
+    // Registrar subidas propias antes de asociarlas. En Multipodcast, pegar una
+    // URL local de otro canal no puede convertir un audio privado en público.
+    $audioKey = localAudioKey($form['audio_url']);
+    $localAudioPath = null;
+    $isLocalFile = false;
+    if ($audioResult['uploaded'] && $audioKey === null) {
+        return ['error' => __('El audio local no pertenece al podcast activo.'), 'notice' => '', 'form' => $form];
+    }
+    if ($audioKey !== null) {
+        $isOwned = podcastOwnsLocalAudio($pdo, $audioKey, $podcastId);
+        $isLocalFile = localAudioFile($audioKey) !== null;
+        if ($isLocalFile && !$isOwned && ($audioResult['uploaded'] || !$isMulti) && $podcastId > 0) {
+            $isOwned = claimLocalAudio($pdo, $audioKey, $podcastId);
+        }
+        if (($isLocalFile || $audioResult['uploaded']) && !$isOwned) {
+            return ['error' => __('El audio local no pertenece al podcast activo.'), 'notice' => '', 'form' => $form];
+        }
+        $localAudioPath = $isOwned ? $audioKey : null;
+    }
+
     // 4. Validación de audio post-subida.
     // Se comprueba aquí (y no en validateEpisodeForm) porque la URL y el tamaño
     // pueden provenir del fichero recién subido y no existir aún en el formulario inicial.
@@ -372,7 +392,8 @@ function saveEpisode(
         && !$audioResult['uploaded']
         && ($rewriteAudioMetadata || ($podcastDefaults['write_audio_metadata'] ?? 0) === 1);
 
-    if ($shouldRewriteMetadata) {
+    if ($shouldRewriteMetadata && $localAudioPath !== null
+        && podcastExclusivelyOwnsLocalAudio($pdo, $localAudioPath, $podcastId)) {
         $id3Result = handleId3Rewrite($form['audio_url'], $form, $podcastDefaults);
         $id3Notice = $id3Result['id3Notice'];
         // Si la reescritura cambió el tamaño del fichero, actualizamos audio_size_bytes en BD.
@@ -405,6 +426,7 @@ function saveEpisode(
                  link = :link,
                  pub_date = :pub_date,
                  audio_url = :audio_url,
+                 local_audio_path = :local_audio_path,
                  audio_mime_type = :audio_mime_type,
                  audio_size_bytes = :audio_size_bytes,
                  duration = :duration,
@@ -424,11 +446,11 @@ function saveEpisode(
     } else {
         $stmt = $pdo->prepare(
             'INSERT INTO episodes
-             (podcast_id, guid, title, content, short_description, link, pub_date, audio_url, audio_mime_type, audio_size_bytes,
+             (podcast_id, guid, title, content, short_description, link, pub_date, audio_url, local_audio_path, audio_mime_type, audio_size_bytes,
               duration, explicit, season_number, episode_number, episode_type, image_url, author,
               transcript_vtt, transcript_text, transcript_language, status, updated_at)
              VALUES
-             (:podcast_id, :guid, :title, :content, :short_description, :link, :pub_date, :audio_url, :audio_mime_type, :audio_size_bytes,
+             (:podcast_id, :guid, :title, :content, :short_description, :link, :pub_date, :audio_url, :local_audio_path, :audio_mime_type, :audio_size_bytes,
               :duration, :explicit, :season_number, :episode_number, :episode_type, :image_url, :author,
               :transcript_vtt, :transcript_text, :transcript_language, :status, datetime(\'now\'))'
         );
@@ -445,6 +467,7 @@ function saveEpisode(
         ':link'              => $form['link'] !== '' ? $form['link'] : null,
         ':pub_date'         => $pubDateNormalized,
         ':audio_url'        => $form['audio_url'],
+        ':local_audio_path' => $localAudioPath,
         ':audio_mime_type'  => $form['audio_mime_type'],
         ':audio_size_bytes' => (int) $form['audio_size_bytes'],
         ':duration'         => $form['duration'] !== '' ? $form['duration'] : null,
@@ -470,6 +493,10 @@ function saveEpisode(
     }
     try {
         $stmt->execute($params);
+        // La limpieza global puede haber actuado antes de adquirir el bloqueo de escritura.
+        if ($isLocalFile && localAudioFile($audioKey) === null) {
+            throw new RuntimeException(__('El audio local no pertenece al podcast activo.'));
+        }
         // En creación lastInsertId identifica el episodio recién insertado; en edición
         // se conserva el ID recibido y siempre se filtra también por podcast.
         $savedEpisodeId = ($isEditing && $episodeId !== null) ? $episodeId : (int) $pdo->lastInsertId();

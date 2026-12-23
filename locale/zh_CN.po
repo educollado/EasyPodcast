@@ -3277,3 +3277,6 @@ msgid "No se pueden añadir más de %d enlaces de apoyo."
 msgstr "支持链接不能超过 %d 个。"
 msgid "Apoya este podcast"
 msgstr "支持此播客"
+
+msgid "El audio local no pertenece al podcast activo."
+msgstr "本地音频不属于当前播客。"

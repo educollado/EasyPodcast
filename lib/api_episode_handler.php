@@ -16,7 +16,7 @@ function episodeToApiResponse(array $episode): array
         unset($episode['short_description']);
     }
     // Campo interno del formulario; la API expone la colección estructurada.
-    unset($episode['chapters_json']);
+    unset($episode['chapters_json'], $episode['local_audio_path']);
     return $episode;
 }
 
@@ -181,12 +181,11 @@ function apiUpdateEpisode(PDO $pdo, int $id, array $body, array $files, array $p
  */
 function apiDeleteEpisode(PDO $pdo, int $id): void
 {
-    // Guardar URLs de archivos antes de borrar el registro.
-    $stmt = $pdo->prepare('SELECT audio_url, image_url FROM episodes WHERE id = :id AND podcast_id = :podcast_id LIMIT 1');
+    // Los medios se conservan en el almacén compartido. El administrador
+    // global puede revisar los archivos huérfanos desde la limpieza de medios.
+    $stmt = $pdo->prepare('SELECT 1 FROM episodes WHERE id = :id AND podcast_id = :podcast_id LIMIT 1');
     $stmt->execute([':id' => $id, ':podcast_id' => activePodcastId($pdo)]);
-    $episodeFiles = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    if (!$episodeFiles) {
+    if (!$stmt->fetchColumn()) {
         apiError('Episodio no encontrado.', 404);
     }
 
@@ -195,26 +194,6 @@ function apiDeleteEpisode(PDO $pdo, int $id): void
     // el comportamiento si una conexión externa desactiva foreign_keys.
     $pdo->prepare('DELETE FROM episode_chapters WHERE episode_id = :id AND podcast_id = :podcast_id')->execute([':id' => $id, ':podcast_id' => $podcastId]);
     $pdo->prepare('DELETE FROM episodes WHERE id = :id AND podcast_id = :podcast_id')->execute([':id' => $id, ':podcast_id' => $podcastId]);
-
-    // Eliminar archivos huérfanos si ningún otro episodio los usa.
-    $audioUrl = (string) ($episodeFiles['audio_url'] ?? '');
-    if ($audioUrl !== '') {
-        $cntStmt = $pdo->prepare('SELECT COUNT(*) FROM episodes WHERE audio_url = :url');
-        $cntStmt->execute([':url' => $audioUrl]);
-        if ((int) $cntStmt->fetchColumn() === 0) {
-            $localAudio = resolveLocalAudioPathFromUrl($audioUrl);
-            if ($localAudio !== null) {
-                @unlink($localAudio);
-            }
-        }
-    }
-    $imageUrl = (string) ($episodeFiles['image_url'] ?? '');
-    if ($imageUrl !== '' && !isImageUrlInUse($pdo, $imageUrl)) {
-        $localImage = resolveLocalImagePathFromUrl($imageUrl);
-        if ($localImage !== null) {
-            @unlink($localImage);
-        }
-    }
 
     // Regenerar feed/sitemap tras borrado; los fallos no bloquean la respuesta.
     try {

@@ -14,13 +14,17 @@ require_once __DIR__ . '/lib/social_handler.php';
 require_once __DIR__ . '/lib/seo_helpers.php';
 
 $dbPath = getenv('PODCAST_DB_PATH') ?: __DIR__ . '/podcast.sqlite';
-enforceCanonicalHostFromPodcastLink($dbPath);
+enforceCanonicalHostFromPodcastLink($dbPath, publicContext: true);
 $pageContextPdo = openPodcastDatabase($dbPath);
 $pageBasePath = podcastBasePath(activePodcast($pageContextPdo) ?? [], multipodcastEnabled($pageContextPdo));
 
-// Detecta sesión de admin para previsualización de borradores.
+// Conserva el podcast de la URL pública y revalida el permiso de vista previa.
 startSecureSession();
-$isAdminPreview = isset($_SESSION['admin_user']);
+$previewPodcastId = activePodcastId($pageContextPdo);
+$isAdminPreview = $previewPodcastId > 0 && adminCanPreviewPodcasts($pageContextPdo, [$previewPodcastId]);
+if ($isAdminPreview) {
+    header('Cache-Control: private, no-store');
+}
 
 // No sirve caché si hay sesión de admin.
 if (!$isAdminPreview && tryServeWebCache($dbPath, 'text/html; charset=UTF-8')) {

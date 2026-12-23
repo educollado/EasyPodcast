@@ -241,7 +241,9 @@ La sección **.htaccess generado** permite restaurar este fichero con las reglas
 
 ### Archivos huérfanos
 
-En instalaciones Multipodcast, el administrador global dispone de **Limpiar**, que busca audios e imágenes no utilizados por ningún capítulo. Revisa la selección antes de pulsar **Borrar seleccionados**: la eliminación no se puede deshacer.
+Al borrar un episodio, sus archivos se conservan en el almacén multimedia para proteger los medios compartidos.
+
+El administrador global dispone de **Limpiar**, que busca audios e imágenes no utilizados por ningún capítulo. Revisa la selección antes de pulsar **Borrar seleccionados**. La eliminación es permanente.
 
 ## 11. Usuarios, contraseña y 2FA
 

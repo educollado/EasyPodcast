@@ -205,6 +205,11 @@ if ($isLoggedIn) {
             <h2><?= __('Backups') ?></h2>
             <p><?= __('Exporta e importa la base de datos') ?></p>
           </a>
+          <a class="admin-card" href="media_cleanup.php">
+            <div class="admin-card-icon">🧹</div>
+            <h2><?= __('Limpiar') ?></h2>
+            <p><?= __('Borra audios e imágenes que no usa ningún episodio') ?></p>
+          </a>
           <a class="admin-card" href="cache_management.php">
             <div class="admin-card-icon">⚡</div>
             <h2><?= __('Caché') ?></h2>

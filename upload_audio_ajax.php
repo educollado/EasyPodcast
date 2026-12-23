@@ -48,6 +48,12 @@ try {
 }
 
 $uploadPodcast = activePodcast($pdo) ?? [];
+$podcastId = (int) ($uploadPodcast['id'] ?? 0);
+if ($podcastId <= 0) {
+    http_response_code(403);
+    echo json_encode(['error' => 'No autorizado']);
+    exit;
+}
 $audiosDir = podcastStorageDirectory(__DIR__, 'audios', $uploadPodcast, multipodcastEnabled($pdo));
 $audioFileData = is_array($_FILES['audio_file'] ?? null)
     ? $_FILES['audio_file']
@@ -65,6 +71,14 @@ if ($result['error'] !== null) {
 if (!$result['uploaded']) {
     http_response_code(400);
     echo json_encode(['error' => 'No se recibió ningún fichero de audio.']);
+    exit;
+}
+
+// Registrar el propietario incluso si el formulario se guarda en otra petición.
+$audioKey = localAudioKey((string) $result['url']);
+if ($audioKey === null || !claimLocalAudio($pdo, $audioKey, $podcastId)) {
+    http_response_code(500);
+    echo json_encode(['error' => __('El audio local no pertenece al podcast activo.')]);
     exit;
 }
 

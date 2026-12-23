@@ -19,13 +19,17 @@ require_once __DIR__ . '/lib/transcript_service.php';
 require_once __DIR__ . '/lib/chapter_service.php';
 
 $dbPath = getenv('PODCAST_DB_PATH') ?: __DIR__ . '/podcast.sqlite';
-enforceCanonicalHostFromPodcastLink($dbPath);
+enforceCanonicalHostFromPodcastLink($dbPath, publicContext: true);
 $episodeContextPdo = openPodcastDatabase($dbPath);
 $episodeBasePath = podcastBasePath(activePodcast($episodeContextPdo) ?? [], multipodcastEnabled($episodeContextPdo));
 
-// Detecta sesión de admin para permitir previsualización de borradores.
+// Conserva el podcast de la URL pública y revalida el permiso de vista previa.
 startSecureSession();
-$isAdminPreview = isset($_SESSION['admin_user']);
+$previewPodcastId = activePodcastId($episodeContextPdo);
+$isAdminPreview = $previewPodcastId > 0 && adminCanPreviewPodcasts($episodeContextPdo, [$previewPodcastId]);
+if ($isAdminPreview) {
+    header('Cache-Control: private, no-store');
+}
 
 // No sirve caché si hay sesión de admin (podría haber drafts o cambios recientes).
 if (!$isAdminPreview && tryServeWebCache($dbPath, 'text/html; charset=UTF-8')) {

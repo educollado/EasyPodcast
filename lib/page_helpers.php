@@ -171,9 +171,8 @@ function buildPageSeoData(array $podcast, ?array $page, string $error): array
     $fullTitle = $pageTitle !== '' ? $pageTitle . ' — ' . $podcastTitle : $podcastTitle;
     $canonical = toAbsoluteSeoUrl(podcastSeoPath($podcast, (string) ($page['full_path'] ?? '')), $baseSeoUrl);
 
-    // Meta description a partir del contenido HTML (sin etiquetas, max 160 chars).
-    $plainContent = strip_tags((string) ($page['content'] ?? ''));
-    $metaDesc     = mb_substr(trim($plainContent), 0, 160);
+    // Comparte la generación de metadatos con las demás vistas también sin mbstring.
+    $metaDesc = compactMetaText((string) ($page['content'] ?? ''));
 
     return [
         'podcastTitle'       => $podcastTitle,

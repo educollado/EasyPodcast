@@ -2788,3 +2788,6 @@ msgid "No se pueden añadir más de %d enlaces de apoyo."
 msgstr "No se pueden añadir más de %d enlaces de apoyo."
 msgid "Apoya este podcast"
 msgstr "Apoya este podcast"
+
+msgid "El audio local no pertenece al podcast activo."
+msgstr "El audio local no pertenece al podcast activo."

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.2
+
+- **Protección de la base de datos**. La imagen Docker y las reglas Apache bloquean el acceso web a los datos persistentes.
+- **Audios y vistas previas privados**. Las descargas públicas comprueban que el episodio esté publicado. El acceso a audios locales, páginas y episodios inéditos exige permiso sobre el podcast correspondiente.
+- **Protección de archivos compartidos**. Borrar un episodio conserva sus audios e imágenes. El administrador global puede revisar los archivos huérfanos desde la limpieza de medios.
+
 ## 2.3.1
 
 - **Seguridad al borrar episodios**. La limpieza de imágenes desde el panel y la API solo admite archivos de imagen dentro de `images/`.
