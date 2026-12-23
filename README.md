@@ -28,16 +28,16 @@ La forma más sencilla de instalar EasyPodcast: un único archivo PHP que descar
 |---|---|
 | PHP | 8.0+ |
 | Extensiones PHP | `pdo_sqlite`, `sqlite3`, `fileinfo`, `xmlwriter`, `zip`, `gd`, `curl` |
-| Servidor | Apache con `mod_rewrite` |
+| Servidor | HTTPS y Apache con `mod_rewrite` |
 | Directorio de instalación | Escribible por el servidor web |
 
 **Pasos**
 
-1. Descarga [`preparar.html`](https://github.com/educollado/EasyPodcast-Installer/releases/download/v1.3.0/preparar.html) y ábrelo en el navegador, introduce la dirección HTTPS de tu sitio y descarga el archivo `instalar.php` personalizado.
-2. Sube `instalar.php` a la raíz del sitio. Vuelve a la página de descarga y pulsa **Abrir el asistente**.
+1. Abre la [página de instalación de EasyPodcast](https://www.easypodcast.eu/es/#instalar), introduce la dirección HTTPS de tu sitio y descarga un solo archivo, `instalar.php`.
+2. Sube el archivo por FTP a la raíz del sitio. Mantén abierta la página de descarga y pulsa **Abrir el asistente** después de subirlo.
 3. Sigue las comprobaciones y confirma la instalación. Abre el panel desde el mismo navegador para elegir el usuario y la contraseña del primer administrador.
 
-Si descargaste el PHP genérico, abre `https://tu-dominio.com/instalar.php`. El alta inicial requiere el [código de instalación configurado en PHP](SERVIDORES_WEB.md#alta-inicial-y-proxies-de-confianza).
+La descarga personalizada permite completar el alta con FTP y navegador. Para el archivo genérico abierto directamente desde el navegador, consulta el [código de instalación configurado en PHP](SERVIDORES_WEB.md#alta-inicial-y-proxies-de-confianza).
 
 > **Seguridad:** el instalador intenta borrarse a sí mismo al completarse. Si no pudo eliminarse, **borra `instalar.php` manualmente** antes de usar la aplicación.
 

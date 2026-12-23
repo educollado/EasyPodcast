@@ -43,12 +43,20 @@ La publicación programada utiliza la hora local configurada en PHP. Para que oc
 
 ## 2. Primer acceso
 
-1. Abre `https://tu-dominio.com/admin.php`.
-2. Si todavía no existe un administrador, introduce un nombre de usuario y una contraseña y repítela para confirmar.
-3. Pulsa **Crear usuario y entrar**.
-4. Entra en **Podcast** y completa los datos básicos del canal antes de publicar el primer capítulo.
+### Instalar con FTP y navegador
 
-En accesos posteriores puedes identificarte con el nombre de usuario o el correo electrónico. Usa **Salir** para cerrar la sesión, especialmente si utilizas un equipo compartido.
+1. Abre la [página de instalación de EasyPodcast](https://www.easypodcast.eu/es/#instalar), indica la dirección HTTPS de tu sitio y pulsa **Descargar instalar.php**.
+2. Sube ese único archivo por FTP a la raíz del sitio, en un directorio vacío y escribible por PHP. Mantén abierta la pestaña desde la que lo descargaste.
+3. Vuelve a esa pestaña, pulsa **Abrir el asistente** y sigue los pasos. Al terminar, abre el panel desde el mismo navegador.
+4. Elige un usuario y una contraseña, repite la contraseña y pulsa **Crear usuario y entrar**. En este recorrido no necesitas configurar PHP, acceder por terminal ni introducir un código de instalación.
+
+### Acceder a una instalación existente
+
+Abre `https://tu-dominio.com/admin.php` e identifícate con tu usuario o correo electrónico y tu contraseña. Usa **Salir** al terminar, especialmente en un equipo compartido.
+
+Si aún falta crear el primer administrador y el panel pide un código, comprueba que estás en el navegador desde el que abriste el asistente. El permiso automático caduca a los 30 minutos. Las instalaciones manuales y el archivo genérico abierto directamente desde el navegador usan el [código configurado en PHP](https://github.com/educollado/EasyPodcast/blob/main/SERVIDORES_WEB.md#alta-inicial-y-proxies-de-confianza).
+
+Entra en **Podcast** y completa los datos básicos del canal antes de publicar el primer capítulo.
 
 ## 3. Configurar el podcast
 

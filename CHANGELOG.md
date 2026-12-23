@@ -1,5 +1,9 @@
 # Changelog
 
+## Siguiente release
+
+- El manual explica cómo instalar EasyPodcast usando FTP, un solo archivo y el navegador, y cómo completar el alta sin código.
+
 ## 2.4.0
 
 - El instalador preparado desde la página de descarga puede autorizar el alta inicial en el mismo navegador sin pedir un código de instalación.
