@@ -13,6 +13,7 @@ require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/auth_security.php';
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/access_control.php';
+require_once __DIR__ . '/admin_setup_grant.php';
 
 /**
  * Construye un mensaje uniforme de espera tras bloqueo temporal.
@@ -40,7 +41,7 @@ function handleAdminLogoutRequest(): void
     exit;
 }
 
-/** Lee el código de puesta en marcha solo desde la configuración del servidor. */
+/** Lee el código de puesta en marcha para instalaciones manuales. */
 function adminSetupToken(): string
 {
     return (string) (getenv('PODCAST_SETUP_TOKEN') ?: '');
@@ -50,13 +51,14 @@ function adminSetupToken(): string
  * Procesa el alta o login y devuelve los datos de la vista. Un login correcto
  * puede regenerar la sesión y redirigir al panel.
  *
- * @return array{adminCount:int, isSetupMode:bool, error:string, notice:string}
+ * @return array{adminCount:int, isSetupMode:bool, setupAuthorized:bool, error:string, notice:string}
  */
 function loadAdminData(string $dbPath): array
 {
     $error = '';
     $notice = '';
     $adminCount = 0;
+    $setupAuthorized = false;
 
     try {
         $pdo = new PDO('sqlite:' . $dbPath);
@@ -76,6 +78,9 @@ function loadAdminData(string $dbPath): array
         );
 
         $adminCount = (int) $pdo->query('SELECT COUNT(*) FROM management')->fetchColumn();
+        // La sesión del instalador solo puede autorizar la primera cuenta.
+        $setupAuthorized = $adminCount === 0 && isSecureHttpRequest()
+            && $dbPath === dirname(__DIR__) . '/podcast.sqlite' && adminSetupGrantIsValid();
 
         // Un único formulario maneja:
         // - setup inicial (no existe usuario admin)
@@ -88,7 +93,7 @@ function loadAdminData(string $dbPath): array
 
             if ($throttleState['blocked']) {
                 $error = authThrottleErrorMessage($throttleState['retry_after']);
-                return compact('adminCount', 'error', 'notice') + ['isSetupMode' => ($adminCount === 0)];
+                return compact('adminCount', 'setupAuthorized', 'error', 'notice') + ['isSetupMode' => ($adminCount === 0)];
             }
 
             if ($adminCount === 0) {
@@ -96,7 +101,9 @@ function loadAdminData(string $dbPath): array
                 $passwordConfirm = (string) ($_POST['password_confirm'] ?? '');
 
                 $setupToken = adminSetupToken();
-                if ($setupToken === '' || !hash_equals($setupToken, (string) ($_POST['setup_token'] ?? ''))) {
+                $submittedToken = $_POST['setup_token'] ?? '';
+                if (!$setupAuthorized
+                    && ($setupToken === '' || !is_string($submittedToken) || !hash_equals($setupToken, $submittedToken))) {
                     $error = __('Configura e introduce un código de instalación válido.');
                 } elseif ($username === '' || $password === '' || $passwordConfirm === '') {
                     $error = __('Completa usuario, contraseña y confirmación.');
@@ -117,6 +124,7 @@ function loadAdminData(string $dbPath): array
                         header('Location: admin.php');
                         exit;
                     }
+                    clearAdminSetupGrant();
                     session_regenerate_id(true);
                     establishAdminSession([
                         'password' => $hash,
@@ -196,7 +204,7 @@ function loadAdminData(string $dbPath): array
 
     $isSetupMode = ($adminCount === 0);
 
-    return compact('adminCount', 'isSetupMode', 'error', 'notice');
+    return compact('adminCount', 'isSetupMode', 'setupAuthorized', 'error', 'notice');
 }
 
 /**

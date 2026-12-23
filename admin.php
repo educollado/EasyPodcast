@@ -73,7 +73,7 @@ if ($isTotpPending) {
 }
 
 $data = loadAdminData($dbPath);
-extract($data); // adminCount, isSetupMode, error, notice
+extract($data); // adminCount, isSetupMode, setupAuthorized, error, notice
 
 if (isset($_SESSION['admin_user']) && adminSessionIsGlobal() && !isset($_GET['manage'])) {
     try {
@@ -361,10 +361,12 @@ if ($isLoggedIn) {
         </label>
 
         <?php if ($isSetupMode): ?>
-          <label>
-            <?= __('Código de instalación') ?>
-            <input type="password" name="setup_token" required>
-          </label>
+          <?php if (!$setupAuthorized): ?>
+            <label>
+              <?= __('Código de instalación') ?>
+              <input type="password" name="setup_token" required>
+            </label>
+          <?php endif; ?>
           <label>
             <?= __('Repite la contraseña') ?>
             <input type="password" name="password_confirm" required>

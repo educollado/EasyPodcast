@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0
+
+- El instalador preparado desde la página de descarga puede autorizar el alta inicial en el mismo navegador sin pedir un código de instalación.
+
 ## 2.3.4
 
 - **Acceso administrativo**. El alta inicial exige un código de instalación, el login tiene un límite adicional por cuenta y los ficheros de intentos caducados se limpian. Cambiar la contraseña invalida las demás sesiones y las confirmaciones pendientes. Para modificar el 2FA se pide la contraseña actual.
