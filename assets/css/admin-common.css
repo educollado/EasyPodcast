@@ -699,6 +699,49 @@ th {
   letter-spacing: .05em;
 }
 
+/* Diagnóstico: los estados conservan su texto y contraste en todos los temas. */
+.diagnostics-table {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.diagnostics-table thead {
+  background: var(--bg);
+}
+
+.diagnostics-table tbody th {
+  width: 30%;
+  color: var(--text);
+  font-size: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.diagnostics-status {
+  display: inline-block;
+  padding: .15rem .55rem;
+  border-radius: .5rem;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.diagnostics-status[data-state="ok"] {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.diagnostics-status[data-state="warning"] {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.diagnostics-status[data-state="error"] {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
 .muted { color: var(--muted); }
 
 .guid {

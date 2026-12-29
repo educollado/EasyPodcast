@@ -215,6 +215,11 @@ if ($isLoggedIn) {
             <h2><?= __('Caché') ?></h2>
             <p><?= __('Habilita la caché, bórrala o regenera imágenes') ?></p>
           </a>
+          <a class="admin-card" href="system_diagnostics.php">
+            <div class="admin-card-icon">🩺</div>
+            <h2><?= __('Diagnóstico del sistema') ?></h2>
+            <p><?= __('Comprueba PHP, almacenamiento y publicación programada') ?></p>
+          </a>
           <a class="admin-card" href="twofa_management.php">
             <div class="admin-card-icon">🔐</div>
             <h2><?= __('2FA') ?></h2>

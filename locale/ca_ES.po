@@ -2800,3 +2800,111 @@ msgstr "Error intern."
 
 msgid "Bloqueo por IP del panel y la API"
 msgstr "Bloqueig per IP del tauler i de l’API"
+
+msgid "Diagnóstico del sistema"
+msgstr "Diagnòstic del sistema"
+
+msgid "Comprueba PHP, almacenamiento y publicación programada"
+msgstr "Comprova el PHP, l’emmagatzematge i la publicació programada"
+
+msgid "Correcto"
+msgstr "Correcte"
+
+msgid "Aviso"
+msgstr "Avís"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Sin datos"
+msgstr "Sense dades"
+
+msgid "Se requiere PHP 8.1 o posterior."
+msgstr "Cal PHP 8.1 o posterior."
+
+msgid "Extensiones PHP"
+msgstr "Extensions de PHP"
+
+msgid "Las extensiones requeridas están disponibles."
+msgstr "Les extensions necessàries estan disponibles."
+
+msgid "Instala o habilita estas extensiones: %s"
+msgstr "Instal·la o activa aquestes extensions: %s"
+
+msgid "SQLite permite iniciar una transacción de escritura."
+msgstr "SQLite pot iniciar una transacció d’escriptura."
+
+msgid "SQLite está ocupado. Vuelve a cargar el diagnóstico."
+msgstr "SQLite està ocupat. Torna a carregar el diagnòstic."
+
+msgid "Revisa los permisos del archivo SQLite y de su directorio para el usuario de PHP."
+msgstr "Revisa els permisos del fitxer SQLite i del seu directori per a l’usuari del PHP."
+
+msgid "Directorio de SQLite"
+msgstr "Directori de SQLite"
+
+msgid "Raíz de la aplicación"
+msgstr "Arrel de l’aplicació"
+
+msgid "Audios"
+msgstr "Àudios"
+
+msgid "Imágenes"
+msgstr "Imatges"
+
+msgid "Revisa el propietario y los permisos del directorio para el usuario de PHP."
+msgstr "Revisa el propietari del directori i els permisos de l’usuari del PHP."
+
+msgid "El directorio aún no existe y se puede crear cuando haga falta."
+msgstr "El directori encara no existeix i es pot crear quan calgui."
+
+msgid "El directorio permite escritura."
+msgstr "Es pot escriure al directori."
+
+msgid "Espacio libre"
+msgstr "Espai lliure"
+
+msgid "No se pudo consultar el espacio disponible."
+msgstr "No s’ha pogut consultar l’espai disponible."
+
+msgid "Quedan menos de 100 MiB. Libera espacio o amplía el volumen."
+msgstr "Queden menys de 100 MiB. Allibera espai o amplia el volum."
+
+msgid "Crea el podcast principal para comprobar este XML."
+msgstr "Crea el podcast principal per comprovar aquest XML."
+
+msgid "No se pudo generar XML válido. Revisa las extensiones PHP, la configuración del podcast y sus episodios publicados."
+msgstr "No s’ha pogut generar XML vàlid. Revisa les extensions del PHP, la configuració del podcast i els episodis publicats."
+
+msgid "El XML se generó en memoria. Revisa los permisos de publicación del archivo."
+msgstr "L’XML s’ha generat en memòria. Revisa els permisos per publicar el fitxer."
+
+msgid "XML generado y validado en memoria."
+msgstr "XML generat i validat en memòria."
+
+msgid "Planificador por cron"
+msgstr "Planificador per cron"
+
+msgid "Última ejecución de CLI correcta."
+msgstr "L’última execució de la CLI ha anat bé."
+
+msgid "La última ejecución de CLI tuvo incidencias. Revisa el registro del comando."
+msgstr "L’última execució de la CLI ha tingut incidències. Revisa el registre de l’ordre."
+
+msgid "Han pasado más de cinco minutos. Si usas cron cada minuto, revisa su configuración y registro."
+msgstr "Han passat més de cinc minuts. Si cron s’executa cada minut, revisa’n la configuració i el registre."
+
+msgid "El planificador está ocupado. Vuelve a cargar el diagnóstico."
+msgstr "El planificador està ocupat. Torna a carregar el diagnòstic."
+
+msgid "No se puede leer el estado. Revisa los permisos del archivo de bloqueo y la hora del servidor."
+msgstr "No es pot llegir l’estat. Revisa els permisos del fitxer de bloqueig i l’hora del servidor."
+
+msgid "Aún no se ha registrado una ejecución. Si usas cron, ejecuta el comando con el usuario de PHP."
+msgstr "Encara no s’ha registrat cap execució. Si fas servir cron, executa l’ordre amb l’usuari del PHP."
+
+msgid "Comprobación"
+msgstr "Comprovació"
+
+msgid "Detalle"
+msgstr "Detall"

@@ -171,6 +171,8 @@ Para ejecutarlo cada minuto con cron, usa el mismo usuario que ejecuta PHP y ver
 
 Si la base de datos está fuera de la raíz, define su ruta en la propia entrada: `PODCAST_DB_PATH=/ruta/podcast.sqlite`. En Docker puede invocarse el mismo comando mediante `docker exec` desde el cron del host. Tras configurarlo, ejecuta una vez el comando manualmente y comprueba que devuelve el código `0` y el número de episodios publicados.
 
+Desde **Administración → Diagnóstico del sistema**, el administrador global puede consultar el resultado y la hora de la última ejecución CLI. Las visitas web no actualizan ese estado. Si cron se ejecuta cada minuto, un aviso de más de cinco minutos sin actividad indica que conviene comprobar su configuración y registro.
+
 ### Seguridad
 
 - Formularios de administración protegidos con CSRF.

@@ -2800,3 +2800,111 @@ msgstr "Erreur interne."
 
 msgid "Bloqueo por IP del panel y la API"
 msgstr "Restriction par IP du panneau et de l’API"
+
+msgid "Diagnóstico del sistema"
+msgstr "Diagnostic du système"
+
+msgid "Comprueba PHP, almacenamiento y publicación programada"
+msgstr "Vérifier PHP, le stockage et la publication programmée"
+
+msgid "Correcto"
+msgstr "OK"
+
+msgid "Aviso"
+msgstr "Avertissement"
+
+msgid "Error"
+msgstr "Erreur"
+
+msgid "Sin datos"
+msgstr "Aucune donnée"
+
+msgid "Se requiere PHP 8.1 o posterior."
+msgstr "PHP 8.1 ou version ultérieure est requis."
+
+msgid "Extensiones PHP"
+msgstr "Extensions PHP"
+
+msgid "Las extensiones requeridas están disponibles."
+msgstr "Les extensions requises sont disponibles."
+
+msgid "Instala o habilita estas extensiones: %s"
+msgstr "Installez ou activez ces extensions : %s"
+
+msgid "SQLite permite iniciar una transacción de escritura."
+msgstr "SQLite peut démarrer une transaction d’écriture."
+
+msgid "SQLite está ocupado. Vuelve a cargar el diagnóstico."
+msgstr "SQLite est occupé. Rechargez la page de diagnostic."
+
+msgid "Revisa los permisos del archivo SQLite y de su directorio para el usuario de PHP."
+msgstr "Vérifiez les droits de l’utilisateur PHP sur le fichier SQLite et son répertoire."
+
+msgid "Directorio de SQLite"
+msgstr "Répertoire SQLite"
+
+msgid "Raíz de la aplicación"
+msgstr "Racine de l’application"
+
+msgid "Audios"
+msgstr "Fichiers audio"
+
+msgid "Imágenes"
+msgstr "Images"
+
+msgid "Revisa el propietario y los permisos del directorio para el usuario de PHP."
+msgstr "Vérifiez le propriétaire du répertoire et les droits de l’utilisateur PHP."
+
+msgid "El directorio aún no existe y se puede crear cuando haga falta."
+msgstr "Le répertoire n’existe pas encore et peut être créé au besoin."
+
+msgid "El directorio permite escritura."
+msgstr "Le répertoire est accessible en écriture."
+
+msgid "Espacio libre"
+msgstr "Espace libre"
+
+msgid "No se pudo consultar el espacio disponible."
+msgstr "Impossible de déterminer l’espace disponible."
+
+msgid "Quedan menos de 100 MiB. Libera espacio o amplía el volumen."
+msgstr "Il reste moins de 100 Mio. Libérez de l’espace ou agrandissez le volume."
+
+msgid "Crea el podcast principal para comprobar este XML."
+msgstr "Créez le podcast principal pour vérifier ce XML."
+
+msgid "No se pudo generar XML válido. Revisa las extensiones PHP, la configuración del podcast y sus episodios publicados."
+msgstr "Impossible de générer un XML valide. Vérifiez les extensions PHP, les réglages du podcast et les épisodes publiés."
+
+msgid "El XML se generó en memoria. Revisa los permisos de publicación del archivo."
+msgstr "Le XML a été généré en mémoire. Vérifiez les droits nécessaires à la publication du fichier."
+
+msgid "XML generado y validado en memoria."
+msgstr "XML généré et validé en mémoire."
+
+msgid "Planificador por cron"
+msgstr "Planificateur cron"
+
+msgid "Última ejecución de CLI correcta."
+msgstr "La dernière exécution en ligne de commande a réussi."
+
+msgid "La última ejecución de CLI tuvo incidencias. Revisa el registro del comando."
+msgstr "La dernière exécution en ligne de commande a rencontré des problèmes. Consultez le journal de la commande."
+
+msgid "Han pasado más de cinco minutos. Si usas cron cada minuto, revisa su configuración y registro."
+msgstr "Plus de cinq minutes se sont écoulées. Si cron s’exécute chaque minute, vérifiez sa configuration et son journal."
+
+msgid "El planificador está ocupado. Vuelve a cargar el diagnóstico."
+msgstr "Le planificateur est occupé. Rechargez la page de diagnostic."
+
+msgid "No se puede leer el estado. Revisa los permisos del archivo de bloqueo y la hora del servidor."
+msgstr "Impossible de lire l’état. Vérifiez les droits du fichier de verrouillage et l’heure du serveur."
+
+msgid "Aún no se ha registrado una ejecución. Si usas cron, ejecuta el comando con el usuario de PHP."
+msgstr "Aucune exécution enregistrée pour le moment. Si vous utilisez cron, lancez la commande avec l’utilisateur PHP."
+
+msgid "Comprobación"
+msgstr "Vérification"
+
+msgid "Detalle"
+msgstr "Détail"

@@ -10,7 +10,7 @@ $_navPage = $currentAdminPage ?? '';
 $navIsGlobalAdmin = adminSessionIsGlobal();
 $navPodcast = $GLOBALS['_active_podcast'] ?? null;
 $navMultipodcastEnabled = (bool) ($GLOBALS['_multipodcast_enabled'] ?? false);
-$navMultipodcastPages = ['multipodcast', 'multipodcast_settings', 'podcasts', 'users', 'admin_account', 'security', 'cleanup', 'cache', 'update', 'password', 'twofa', 'backups', 'api_tokens', 'api_docs'];
+$navMultipodcastPages = ['multipodcast', 'multipodcast_settings', 'podcasts', 'users', 'admin_account', 'security', 'cleanup', 'cache', 'update', 'password', 'twofa', 'backups', 'api_tokens', 'api_docs', 'diagnostics'];
 $navPodcastScopedMultipodcastPages = ['cache', 'api_tokens', 'api_docs'];
 $navIsMultipodcastArea = $navIsGlobalAdmin && (in_array($_navPage, ['multipodcast', 'multipodcast_settings', 'podcasts', 'users', 'admin_account', 'security', 'cleanup'], true)
     || ($navMultipodcastEnabled && in_array($_navPage, $navMultipodcastPages, true)));
@@ -28,7 +28,7 @@ $navSelectorAction = match ($_navPage) {
 $navPodcasts = [];
 if ($navMulti && isset($dbPath) && is_string($dbPath)) {
     try {
-        $navPdo = openPodcastDatabase($dbPath);
+        $navPdo = $navReadOnlyDatabase ?? openPodcastDatabase($dbPath);
         $navPodcasts = $navPdo->query(
             "SELECT id, title, slug FROM podcast WHERE slug IS NOT NULL AND slug != '' ORDER BY title COLLATE NOCASE ASC"
         )->fetchAll();

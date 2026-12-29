@@ -2,6 +2,7 @@
 podcast.sqlite
 podcast.sqlite-wal
 podcast.sqlite-shm
+podcast.sqlite.scheduler.lock
 docker/.disable_https_redirect
 AGENTS.md
 CLAUDE.md

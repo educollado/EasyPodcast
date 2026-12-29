@@ -64,6 +64,7 @@ function scheduledPublicationLockPath(string $dbPath): string
  *
  * Devuelve null cuando ya existe otra ejecución activa. El bloqueo es no
  * bloqueante para que ni una visita web ni cron acumulen procesos en espera.
+ * El callback recibe el fichero bloqueado para que la CLI registre ahí su estado.
  */
 function withScheduledPublicationLock(string $dbPath, callable $callback): mixed
 {
@@ -77,7 +78,7 @@ function withScheduledPublicationLock(string $dbPath, callable $callback): mixed
     }
 
     try {
-        return $callback();
+        return $callback($handle);
     } finally {
         flock($handle, LOCK_UN);
         fclose($handle);

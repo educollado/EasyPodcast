@@ -106,6 +106,12 @@ function enforceCanonicalHostFromPodcastLink(string $dbPath, bool $publicContext
         publishScheduledEpisodes($dbPath);
     }
 
+    redirectToCanonicalPodcastHost(static fn (): PDO => openPodcastDatabase($dbPath));
+}
+
+/** Aplica el dominio canónico sin iniciar migraciones ni publicar episodios. */
+function redirectToCanonicalPodcastHost(callable $openDatabase): void
+{
     if (PHP_SAPI === 'cli' || headers_sent()) {
         return;
     }
@@ -124,7 +130,7 @@ function enforceCanonicalHostFromPodcastLink(string $dbPath, bool $publicContext
     $currentScheme = isHttpsRequest() ? 'https' : 'http';
 
     try {
-        $pdo = openPodcastDatabase($dbPath);
+        $pdo = $openDatabase();
 
         $tableExists = (bool) $pdo
             ->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'podcast' LIMIT 1")

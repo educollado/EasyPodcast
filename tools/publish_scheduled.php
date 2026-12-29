@@ -14,13 +14,24 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../lib/migration_runner.php';
 require_once __DIR__ . '/../lib/podcast_context.php';
 require_once __DIR__ . '/../lib/scheduler.php';
+require_once __DIR__ . '/../lib/scheduler_status.php';
 
 $dbPath = getenv('PODCAST_DB_PATH') ?: dirname(__DIR__) . '/podcast.sqlite';
 
 try {
-    runMigrations($dbPath);
-    $result = withScheduledPublicationLock($dbPath, static function () use ($dbPath): array {
-        return publishAllScheduledEpisodesAndRefresh(openPodcastDatabase($dbPath));
+    $result = withScheduledPublicationLock($dbPath, static function ($lock) use ($dbPath): array {
+        $status = 'error';
+        try {
+            runMigrations($dbPath);
+            $result = publishAllScheduledEpisodesAndRefresh(openPodcastDatabase($dbPath));
+            $status = $result['warnings'] === [] ? 'ok' : 'warning';
+            return $result;
+        } finally {
+            // Un fallo al registrar el estado conserva el código de salida del planificador.
+            if (!recordScheduledCliResult($lock, $status)) {
+                fwrite(STDERR, "Aviso: no se pudo registrar el resultado del planificador.\n");
+            }
+        }
     });
 
     if ($result === null) {

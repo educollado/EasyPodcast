@@ -2800,3 +2800,111 @@ msgstr "Erro interno."
 
 msgid "Bloqueo por IP del panel y la API"
 msgstr "Restrição por IP do painel e da API"
+
+msgid "Diagnóstico del sistema"
+msgstr "Diagnóstico do sistema"
+
+msgid "Comprueba PHP, almacenamiento y publicación programada"
+msgstr "Verifique o PHP, o armazenamento e a publicação agendada"
+
+msgid "Correcto"
+msgstr "OK"
+
+msgid "Aviso"
+msgstr "Aviso"
+
+msgid "Error"
+msgstr "Erro"
+
+msgid "Sin datos"
+msgstr "Sem dados"
+
+msgid "Se requiere PHP 8.1 o posterior."
+msgstr "É necessário PHP 8.1 ou posterior."
+
+msgid "Extensiones PHP"
+msgstr "Extensões PHP"
+
+msgid "Las extensiones requeridas están disponibles."
+msgstr "As extensões necessárias estão disponíveis."
+
+msgid "Instala o habilita estas extensiones: %s"
+msgstr "Instale ou ative estas extensões: %s"
+
+msgid "SQLite permite iniciar una transacción de escritura."
+msgstr "O SQLite pode iniciar uma transação de escrita."
+
+msgid "SQLite está ocupado. Vuelve a cargar el diagnóstico."
+msgstr "O SQLite está ocupado. Recarregue o diagnóstico."
+
+msgid "Revisa los permisos del archivo SQLite y de su directorio para el usuario de PHP."
+msgstr "Verifique as permissões do utilizador do PHP sobre o ficheiro SQLite e o respetivo diretório."
+
+msgid "Directorio de SQLite"
+msgstr "Diretório do SQLite"
+
+msgid "Raíz de la aplicación"
+msgstr "Raiz da aplicação"
+
+msgid "Audios"
+msgstr "Ficheiros de áudio"
+
+msgid "Imágenes"
+msgstr "Imagens"
+
+msgid "Revisa el propietario y los permisos del directorio para el usuario de PHP."
+msgstr "Verifique o proprietário do diretório e as permissões do utilizador do PHP."
+
+msgid "El directorio aún no existe y se puede crear cuando haga falta."
+msgstr "O diretório ainda não existe e pode ser criado quando necessário."
+
+msgid "El directorio permite escritura."
+msgstr "O diretório permite escrita."
+
+msgid "Espacio libre"
+msgstr "Espaço livre"
+
+msgid "No se pudo consultar el espacio disponible."
+msgstr "Não foi possível consultar o espaço disponível."
+
+msgid "Quedan menos de 100 MiB. Libera espacio o amplía el volumen."
+msgstr "Restam menos de 100 MiB. Liberte espaço ou aumente o volume."
+
+msgid "Crea el podcast principal para comprobar este XML."
+msgstr "Crie o podcast principal para verificar este XML."
+
+msgid "No se pudo generar XML válido. Revisa las extensiones PHP, la configuración del podcast y sus episodios publicados."
+msgstr "Não foi possível gerar XML válido. Verifique as extensões PHP, as definições do podcast e os episódios publicados."
+
+msgid "El XML se generó en memoria. Revisa los permisos de publicación del archivo."
+msgstr "O XML foi gerado em memória. Verifique as permissões para publicar o ficheiro."
+
+msgid "XML generado y validado en memoria."
+msgstr "XML gerado e validado em memória."
+
+msgid "Planificador por cron"
+msgstr "Agendador cron"
+
+msgid "Última ejecución de CLI correcta."
+msgstr "A última execução por linha de comandos foi bem-sucedida."
+
+msgid "La última ejecución de CLI tuvo incidencias. Revisa el registro del comando."
+msgstr "A última execução por linha de comandos teve problemas. Consulte o registo do comando."
+
+msgid "Han pasado más de cinco minutos. Si usas cron cada minuto, revisa su configuración y registro."
+msgstr "Passaram mais de cinco minutos. Se o cron for executado a cada minuto, verifique a configuração e o registo."
+
+msgid "El planificador está ocupado. Vuelve a cargar el diagnóstico."
+msgstr "O agendador está ocupado. Recarregue o diagnóstico."
+
+msgid "No se puede leer el estado. Revisa los permisos del archivo de bloqueo y la hora del servidor."
+msgstr "Não foi possível ler o estado. Verifique as permissões do ficheiro de bloqueio e a hora do servidor."
+
+msgid "Aún no se ha registrado una ejecución. Si usas cron, ejecuta el comando con el usuario de PHP."
+msgstr "Ainda não foi registada nenhuma execução. Se usar cron, execute o comando com o utilizador do PHP."
+
+msgid "Comprobación"
+msgstr "Verificação"
+
+msgid "Detalle"
+msgstr "Detalhe"

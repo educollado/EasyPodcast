@@ -31,13 +31,14 @@ const PUBLIC_THEME_MODES = [
  * Lee el tema activo desde BD y lo guarda en $GLOBALS['_admin_theme'].
  * Silencioso ante errores: usa 'easypodcast' como fallback.
  */
-function loadAdminTheme(string $dbPath): void
+function loadAdminTheme(string $dbPath, ?PDO $pdo = null): void
 {
     $GLOBALS['_admin_theme'] = 'easypodcast';
     $GLOBALS['_public_theme_mode'] = 'normal';
 
     try {
-        $pdo = new PDO('sqlite:' . $dbPath);
+        // El diagnóstico aporta la conexión de solo lectura que ya autenticó la sesión.
+        $pdo ??= new PDO('sqlite:' . $dbPath);
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 

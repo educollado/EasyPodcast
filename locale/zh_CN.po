@@ -3292,3 +3292,111 @@ msgstr "内部错误。"
 
 msgid "Bloqueo por IP del panel y la API"
 msgstr "管理面板和 API 的 IP 限制"
+
+msgid "Diagnóstico del sistema"
+msgstr "系统诊断"
+
+msgid "Comprueba PHP, almacenamiento y publicación programada"
+msgstr "检查 PHP、存储和定时发布"
+
+msgid "Correcto"
+msgstr "正常"
+
+msgid "Aviso"
+msgstr "警告"
+
+msgid "Error"
+msgstr "错误"
+
+msgid "Sin datos"
+msgstr "无数据"
+
+msgid "Se requiere PHP 8.1 o posterior."
+msgstr "需要 PHP 8.1 或更高版本。"
+
+msgid "Extensiones PHP"
+msgstr "PHP 扩展"
+
+msgid "Las extensiones requeridas están disponibles."
+msgstr "所需扩展均可用。"
+
+msgid "Instala o habilita estas extensiones: %s"
+msgstr "请安装或启用以下扩展：%s"
+
+msgid "SQLite permite iniciar una transacción de escritura."
+msgstr "SQLite 可以启动写入事务。"
+
+msgid "SQLite está ocupado. Vuelve a cargar el diagnóstico."
+msgstr "SQLite 正忙。请重新加载诊断页面。"
+
+msgid "Revisa los permisos del archivo SQLite y de su directorio para el usuario de PHP."
+msgstr "请检查 PHP 用户对 SQLite 文件及其目录的权限。"
+
+msgid "Directorio de SQLite"
+msgstr "SQLite 目录"
+
+msgid "Raíz de la aplicación"
+msgstr "应用根目录"
+
+msgid "Audios"
+msgstr "音频"
+
+msgid "Imágenes"
+msgstr "图片"
+
+msgid "Revisa el propietario y los permisos del directorio para el usuario de PHP."
+msgstr "请检查目录所有者及 PHP 用户的权限。"
+
+msgid "El directorio aún no existe y se puede crear cuando haga falta."
+msgstr "目录尚不存在，可在需要时创建。"
+
+msgid "El directorio permite escritura."
+msgstr "目录可写。"
+
+msgid "Espacio libre"
+msgstr "可用空间"
+
+msgid "No se pudo consultar el espacio disponible."
+msgstr "无法检查可用空间。"
+
+msgid "Quedan menos de 100 MiB. Libera espacio o amplía el volumen."
+msgstr "剩余空间不足 100 MiB。请释放空间或扩容。"
+
+msgid "Crea el podcast principal para comprobar este XML."
+msgstr "请创建主播客后再检查此 XML。"
+
+msgid "No se pudo generar XML válido. Revisa las extensiones PHP, la configuración del podcast y sus episodios publicados."
+msgstr "无法生成有效的 XML。请检查 PHP 扩展、播客设置和已发布单集。"
+
+msgid "El XML se generó en memoria. Revisa los permisos de publicación del archivo."
+msgstr "已在内存中生成 XML。请检查发布该文件所需的权限。"
+
+msgid "XML generado y validado en memoria."
+msgstr "已在内存中生成并验证 XML。"
+
+msgid "Planificador por cron"
+msgstr "cron 调度器"
+
+msgid "Última ejecución de CLI correcta."
+msgstr "最近一次 CLI 运行成功。"
+
+msgid "La última ejecución de CLI tuvo incidencias. Revisa el registro del comando."
+msgstr "最近一次 CLI 运行出现问题。请查看命令日志。"
+
+msgid "Han pasado más de cinco minutos. Si usas cron cada minuto, revisa su configuración y registro."
+msgstr "已超过五分钟。若 cron 每分钟运行一次，请检查其配置和日志。"
+
+msgid "El planificador está ocupado. Vuelve a cargar el diagnóstico."
+msgstr "调度器正忙。请重新加载诊断页面。"
+
+msgid "No se puede leer el estado. Revisa los permisos del archivo de bloqueo y la hora del servidor."
+msgstr "无法读取状态。请检查锁文件权限和服务器时间。"
+
+msgid "Aún no se ha registrado una ejecución. Si usas cron, ejecuta el comando con el usuario de PHP."
+msgstr "尚无运行记录。若使用 cron，请以 PHP 用户身份运行命令。"
+
+msgid "Comprobación"
+msgstr "检查项"
+
+msgid "Detalle"
+msgstr "详情"

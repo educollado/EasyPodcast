@@ -10,7 +10,7 @@ Este documento registra mejoras completadas y propuestas pendientes de evaluaci�
 | 2 | Capítulos interactivos | Facilitar la navegación dentro de episodios | Implementada |
 | 3 | Publicación programada exacta | Publicar a la hora prevista aunque no haya visitas | Implementada |
 | 4 | Enlaces de apoyo | Mostrar donaciones o membresías en web y RSS | Implementada |
-| 5 | Diagnóstico del sistema | Detectar problemas de instalación y permisos | Pendiente |
+| 5 | Diagnóstico del sistema | Detectar problemas de instalación y permisos | Implementada |
 
 ## 1. Transcripciones Podcasting 2.0
 
@@ -63,11 +63,11 @@ Referencia: [namespace oficial de Podcasting 2.0](https://github.com/Podcastinde
 
 ## 5. Diagnóstico del sistema
 
-- [ ] Añadir una pantalla reservada al administrador global.
-- [ ] Comprobar versión y extensiones PHP, escritura en SQLite y directorios, espacio disponible y generación de feed/sitemap.
-- [ ] Mostrar el estado del planificador cuando se configure la publicación por cron.
-- [ ] No exponer rutas, credenciales ni detalles sensibles a usuarios sin permisos.
-- [ ] Ofrecer resultados accionables sin modificar automáticamente producción.
+- [x] Añadir una pantalla reservada al administrador global.
+- [x] Comprobar versión y extensiones PHP, escritura en SQLite y directorios, espacio disponible y generación de feed/sitemap.
+- [x] Mostrar el estado del planificador cuando se configure la publicación por cron.
+- [x] No exponer rutas, credenciales ni detalles sensibles a usuarios sin permisos.
+- [x] Ofrecer resultados accionables sin modificar automáticamente producción.
 
 ## Criterio para iniciar una mejora
 

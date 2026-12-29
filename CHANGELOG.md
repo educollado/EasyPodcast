@@ -1,5 +1,9 @@
 # Changelog
 
+## Siguiente release
+
+- El administrador global puede diagnosticar PHP, permisos, espacio disponible, generación del RSS y sitemap, y el estado del planificador por cron desde el panel, con resultados en una tabla y estados por color.
+
 ## 2.4.1
 
 - El manual explica cómo instalar EasyPodcast usando FTP, un solo archivo y el navegador, y cómo completar el alta sin código.
