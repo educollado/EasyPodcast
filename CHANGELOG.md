@@ -1,8 +1,9 @@
 # Changelog
 
-## Siguiente release
+## 2.4.1
 
 - El manual explica cómo instalar EasyPodcast usando FTP, un solo archivo y el navegador, y cómo completar el alta sin código.
+- La imagen Docker usa PHP 8.6.1 como base.
 
 ## 2.4.0
 
