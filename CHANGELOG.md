@@ -1,6 +1,6 @@
 # Changelog
 
-## Siguiente release
+## 2.5.0
 
 - El administrador global puede diagnosticar PHP, permisos, espacio disponible, generación del RSS y sitemap, y el estado del planificador por cron desde el panel, con resultados en una tabla y estados por color.
 
